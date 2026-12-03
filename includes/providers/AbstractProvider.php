@@ -203,13 +203,11 @@ abstract class AbstractProvider implements CredentialProvider {
 
 		if ($response === false) {
 			$err = curl_error($ch);
-			curl_close($ch);
 
 			return array(null, '', $err !== '' ? $err : __('The request to the secret provider failed.', 'credentials'));
 		}
 
 		$status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		curl_close($ch);
 
 		return array($status, (string) $response, '');
 	}
