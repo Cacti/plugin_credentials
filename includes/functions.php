@@ -193,7 +193,7 @@ function credentials_try_encrypt(string $plaintext): array {
  */
 function credentials_cross_field_error(string $type, array $props): string {
 	if ($type === 'ssh') {
-		$method = isset($props['auth_method']) ? $props['auth_method'] : '';
+		$method = $props['auth_method'] ?? '';
 
 		if ($method === 'password' && empty($props['password'])) {
 			return __('A password is required for SSH password authentication.', 'credentials');
@@ -203,8 +203,8 @@ function credentials_cross_field_error(string $type, array $props): string {
 			return __('A private key is required for SSH key authentication.', 'credentials');
 		}
 	} elseif ($type === 'snmpv3') {
-		$auth = isset($props['auth_protocol']) ? $props['auth_protocol'] : 'none';
-		$priv = isset($props['priv_protocol']) ? $props['priv_protocol'] : 'none';
+		$auth = $props['auth_protocol'] ?? 'none';
+		$priv = $props['priv_protocol'] ?? 'none';
 
 		if ($priv !== 'none' && $auth === 'none') {
 			return __('SNMP v3 privacy requires an authentication protocol; noAuthPriv is not a valid security level.', 'credentials');
@@ -297,7 +297,7 @@ function credentials_get(int $id): array|false {
 
 	if (is_array($type)) {
 		foreach ($type['fields'] as $name => $def) {
-			$value = isset($props[$name]) ? $props[$name] : '';
+			$value = $props[$name] ?? '';
 
 			if (!empty($def['secret']) && $value !== '') {
 				if ($provider_id > 0) {

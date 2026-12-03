@@ -169,7 +169,7 @@ function form_save(): void {
 					exit;
 				}
 			} else {
-				list($enc_ok, $enc_val) = credentials_try_encrypt($posted);
+				[$enc_ok, $enc_val] = credentials_try_encrypt($posted);
 
 				if (!$enc_ok) {
 					raise_message('prov_encfail', __('Could not encrypt the secret. Verify the Cacti encryption key configuration and try again.', 'credentials'), MESSAGE_LEVEL_ERROR);
@@ -184,7 +184,7 @@ function form_save(): void {
 			$value = isset_request_var($fname) ? get_nfilter_request_var($fname) : '';
 
 			if ($field['method'] == 'drop_array' && isset($field['array']) && !array_key_exists($value, $field['array'])) {
-				$value = isset($field['default']) ? $field['default'] : '';
+				$value = $field['default'] ?? '';
 			}
 
 			if ($value === '' && !empty($field['required'])) {
@@ -378,7 +378,7 @@ function provider_ajax_test(): void {
 		exit;
 	}
 
-	list($ok, $message) = credentials_provider_test($id);
+	[$ok, $message] = credentials_provider_test($id);
 
 	print json_encode(array('ok' => (bool) $ok, 'message' => $message));
 
@@ -429,7 +429,7 @@ function provider_list(): void {
 	);
 
 	$sort_key    = get_request_var('sort_column');
-	$sort_column = isset($allowed_sort[$sort_key]) ? $allowed_sort[$sort_key] : 'name';
+	$sort_column = $allowed_sort[$sort_key] ?? 'name';
 	$sort_dir    = (strtoupper(get_request_var('sort_direction')) == 'DESC') ? 'DESC' : 'ASC';
 
 	$sql_where = '';
@@ -547,7 +547,7 @@ function provider_list(): void {
 
 	if (cacti_sizeof($providers)) {
 		foreach ($providers as $row) {
-			$type_name = isset($type_labels[$row['type']]) ? $type_labels[$row['type']] : $row['type'];
+			$type_name = $type_labels[$row['type']] ?? $row['type'];
 
 			form_alternate_row('line' . $row['id'], true);
 
@@ -674,12 +674,12 @@ function provider_edit(): void {
 			}
 
 			if ($f['method'] == 'checkbox') {
-				$field['default'] = isset($f['default']) ? $f['default'] : '';
+				$field['default'] = $f['default'] ?? '';
 				$field['form_id'] = $id;
 			}
 
 			if ($f['method'] == 'textbox' || $f['method'] == 'textbox_password') {
-				$field['max_length'] = isset($f['max_length']) ? $f['max_length'] : 255;
+				$field['max_length'] = $f['max_length'] ?? 255;
 				$field['size']       = 60;
 			}
 
@@ -699,9 +699,9 @@ function provider_edit(): void {
 					$field['description'] .= '<br><br><em>' . __('No value stored yet.', 'credentials') . '</em>';
 				}
 			} elseif ($f['method'] == 'checkbox') {
-				$field['value'] = isset($props[$fname]) ? $props[$fname] : (isset($f['default']) ? $f['default'] : '');
+				$field['value'] = $props[$fname] ?? $f['default'] ?? '';
 			} else {
-				$field['value'] = isset($props[$fname]) ? $props[$fname] : (isset($f['default']) ? $f['default'] : '');
+				$field['value'] = $props[$fname] ?? $f['default'] ?? '';
 			}
 
 			$fields[$fname] = $field;

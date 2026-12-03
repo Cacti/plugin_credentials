@@ -106,7 +106,7 @@ class ConjurProvider extends AbstractProvider {
 			}
 		}
 
-		list($token, $err) = $this->authToken($config);
+		[$token, $err] = $this->authToken($config);
 
 		if ($token === null) {
 			return array(false, $err);
@@ -116,13 +116,13 @@ class ConjurProvider extends AbstractProvider {
 	}
 
 	public function resolve(array $config, string $reference): array {
-		list($variable, $json_key) = $this->splitReference($reference);
+		[$variable, $json_key] = $this->splitReference($reference);
 
 		if ($variable === '') {
 			return array(false, null, __('A Conjur variable id is required.', 'credentials'));
 		}
 
-		list($token, $err) = $this->authToken($config);
+		[$token, $err] = $this->authToken($config);
 
 		if ($token === null) {
 			return array(false, null, $err);
@@ -132,7 +132,7 @@ class ConjurProvider extends AbstractProvider {
 
 		$url = $this->base($config) . '/secrets/' . rawurlencode($account) . '/variable/' . $this->encodeVariable($variable);
 
-		list($status, $body, $herr) = $this->http($config, 'GET', $url, array('Authorization: Token token="' . $token . '"'));
+		[$status, $body, $herr] = $this->http($config, 'GET', $url, array('Authorization: Token token="' . $token . '"'));
 
 		if ($status === null) {
 			return array(false, null, $herr);
@@ -168,7 +168,7 @@ class ConjurProvider extends AbstractProvider {
 
 		$url = $this->base($config) . '/authn/' . rawurlencode($account) . '/' . rawurlencode($login) . '/authenticate';
 
-		list($status, $body, $err) = $this->http($config, 'POST', $url, array('Content-Type: text/plain', 'Accept-Encoding: base64'), $api_key);
+		[$status, $body, $err] = $this->http($config, 'POST', $url, array('Content-Type: text/plain', 'Accept-Encoding: base64'), $api_key);
 
 		if ($status === null) {
 			return array(null, $err);
@@ -204,7 +204,7 @@ class ConjurProvider extends AbstractProvider {
 	 * @return string
 	 */
 	private function encodeVariable(string $variable): string {
-		$segments = array_map('rawurlencode', explode('/', ltrim($variable, '/')));
+		$segments = array_map(rawurlencode(...), explode('/', ltrim($variable, '/')));
 
 		return implode('%2F', $segments);
 	}
@@ -218,7 +218,7 @@ class ConjurProvider extends AbstractProvider {
 	 * @return bool
 	 */
 	private function looksBase64(string $token): bool {
-		if (strpos($token, '{') !== false) {
+		if (str_contains($token, '{')) {
 			return false;
 		}
 

@@ -111,13 +111,13 @@ class GcpSecretManagerProvider extends AbstractProvider {
 	}
 
 	public function resolve(array $config, string $reference): array {
-		list($locator, $json_key) = $this->splitReference($reference);
+		[$locator, $json_key] = $this->splitReference($reference);
 
 		if ($locator === '') {
 			return array(false, null, __('A Secret Manager secret name is required.', 'credentials'));
 		}
 
-		list($token, $err) = $this->accessToken($config);
+		[$token, $err] = $this->accessToken($config);
 
 		if ($token === null) {
 			return array(false, null, $err);
@@ -130,7 +130,7 @@ class GcpSecretManagerProvider extends AbstractProvider {
 		$url = 'https://secretmanager.googleapis.com/v1/projects/' . rawurlencode((string) $this->cfg($config, 'project_id'))
 			. '/secrets/' . $name . '/versions/' . $version . ':access';
 
-		list($status, $body, $herr) = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
+		[$status, $body, $herr] = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
 
 		if ($status === null) {
 			return array(false, null, $herr);
@@ -200,7 +200,7 @@ class GcpSecretManagerProvider extends AbstractProvider {
 			'exp'   => $now + 3600,
 		);
 
-		list($jwt, $jerr) = self::signJwt($claims, (string) $sa['private_key']);
+		[$jwt, $jerr] = self::signJwt($claims, (string) $sa['private_key']);
 
 		if ($jwt === null) {
 			return array(null, $jerr);
@@ -211,7 +211,7 @@ class GcpSecretManagerProvider extends AbstractProvider {
 			'assertion'  => $jwt,
 		));
 
-		list($status, $resp, $err) = $this->http($config, 'POST', $token_uri, array('Content-Type: application/x-www-form-urlencoded', 'Accept: application/json'), $body);
+		[$status, $resp, $err] = $this->http($config, 'POST', $token_uri, array('Content-Type: application/x-www-form-urlencoded', 'Accept: application/json'), $body);
 
 		if ($status === null) {
 			return array(null, $err);

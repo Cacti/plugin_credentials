@@ -107,7 +107,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 			return array(false, __('An AWS region is required.', 'credentials'));
 		}
 
-		list($creds, $err) = $this->credentials($config);
+		[$creds, $err] = $this->credentials($config);
 
 		if ($creds === null) {
 			return array(false, $err);
@@ -115,7 +115,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 
 		/* ListSecrets with a page size of 1 proves auth and connectivity without
 		 * requiring knowledge of a specific secret name */
-		list($ok, $status, $body, $herr) = $this->callApi($config, $creds, 'secretsmanager.ListSecrets', array('MaxResults' => 1));
+		[$ok, $status, $body, $herr] = $this->callApi($config, $creds, 'secretsmanager.ListSecrets', array('MaxResults' => 1));
 
 		if (!$ok) {
 			return array(false, $herr);
@@ -129,19 +129,19 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 	}
 
 	public function resolve(array $config, string $reference): array {
-		list($secret_id, $json_key) = $this->splitReference($reference);
+		[$secret_id, $json_key] = $this->splitReference($reference);
 
 		if ($secret_id === '') {
 			return array(false, null, __('An AWS secret id is required.', 'credentials'));
 		}
 
-		list($creds, $err) = $this->credentials($config);
+		[$creds, $err] = $this->credentials($config);
 
 		if ($creds === null) {
 			return array(false, null, $err);
 		}
 
-		list($ok, $status, $body, $herr) = $this->callApi($config, $creds, 'secretsmanager.GetSecretValue', array('SecretId' => $secret_id));
+		[$ok, $status, $body, $herr] = $this->callApi($config, $creds, 'secretsmanager.GetSecretValue', array('SecretId' => $secret_id));
 
 		if (!$ok) {
 			return array(false, null, $herr);
@@ -253,7 +253,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 			$headers[] = 'Authorization: ' . $token;
 		}
 
-		list($status, $body, $err) = $this->http($config, 'GET', $url, $headers);
+		[$status, $body, $err] = $this->http($config, 'GET', $url, $headers);
 
 		if ($status === null || $status < 200 || $status >= 300) {
 			return array(null, __('Unable to read ECS task role credentials.', 'credentials'));
@@ -332,7 +332,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 
 		/* any 127.0.0.0/8 loopback, but only as a real IPv4 literal - never a DNS
 		 * name such as '127.attacker.example' that merely starts with '127.' */
-		return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false && strncmp($host, '127.', 4) === 0;
+		return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false && str_starts_with($host, '127.');
 	}
 
 	/**
@@ -346,7 +346,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 	private function ec2InstanceCredentials(array $config): array {
 		$imds = 'http://169.254.169.254';
 
-		list($status, $token, $err) = $this->http($config, 'PUT', $imds . '/latest/api/token', array('X-aws-ec2-metadata-token-ttl-seconds: 60'));
+		[$status, $token, $err] = $this->http($config, 'PUT', $imds . '/latest/api/token', array('X-aws-ec2-metadata-token-ttl-seconds: 60'));
 
 		if ($status === null || $status < 200 || $status >= 300 || trim($token) === '') {
 			return array(null, __('Unable to obtain an instance metadata token; is Cacti running on an AWS instance with a role?', 'credentials'));
@@ -354,7 +354,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 
 		$hdr = array('X-aws-ec2-metadata-token: ' . trim($token));
 
-		list($rstatus, $role, $rerr) = $this->http($config, 'GET', $imds . '/latest/meta-data/iam/security-credentials/', $hdr);
+		[$rstatus, $role, $rerr] = $this->http($config, 'GET', $imds . '/latest/meta-data/iam/security-credentials/', $hdr);
 
 		if ($rstatus === null || $rstatus < 200 || $rstatus >= 300 || trim($role) === '') {
 			return array(null, __('No IAM role is attached to this instance.', 'credentials'));
@@ -362,7 +362,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 
 		$role = trim(strtok($role, "\n"));
 
-		list($cstatus, $cbody, $cerr) = $this->http($config, 'GET', $imds . '/latest/meta-data/iam/security-credentials/' . rawurlencode($role), $hdr);
+		[$cstatus, $cbody, $cerr] = $this->http($config, 'GET', $imds . '/latest/meta-data/iam/security-credentials/' . rawurlencode($role), $hdr);
 
 		if ($cstatus === null || $cstatus < 200 || $cstatus >= 300) {
 			return array(null, __('Unable to read instance role credentials.', 'credentials'));
@@ -429,7 +429,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 		$endpoint = (string) $this->cfg($config, 'endpoint');
 		$url      = $endpoint !== '' ? rtrim($endpoint, '/') . '/' : $scheme . $host . '/';
 
-		list($status, $resp, $err) = $this->http($config, 'POST', $url, $header_lines, $body);
+		[$status, $resp, $err] = $this->http($config, 'POST', $url, $header_lines, $body);
 
 		if ($status === null) {
 			return array(false, null, '', $err);
@@ -455,7 +455,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 
 		/* the China partition (cn-north-1, cn-northwest-1) uses the
 		 * amazonaws.com.cn DNS suffix rather than amazonaws.com */
-		$suffix = strncmp($region, 'cn-', 3) === 0 ? 'amazonaws.com.cn' : 'amazonaws.com';
+		$suffix = str_starts_with($region, 'cn-') ? 'amazonaws.com.cn' : 'amazonaws.com';
 
 		return 'secretsmanager.' . $region . '.' . $suffix;
 	}
@@ -477,7 +477,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 			'x-amz-security-token' => 'X-Amz-Security-Token',
 		);
 
-		return isset($map[$name]) ? $map[$name] : $name;
+		return $map[$name] ?? $name;
 	}
 
 	/**

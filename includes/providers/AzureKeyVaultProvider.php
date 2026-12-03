@@ -114,7 +114,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 			return array(false, __('A Key Vault URL is required.', 'credentials'));
 		}
 
-		list($token, $err) = $this->accessToken($config);
+		[$token, $err] = $this->accessToken($config);
 
 		if ($token === null) {
 			return array(false, $err);
@@ -123,7 +123,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 		/* listing a single secret proves data-plane access without naming one */
 		$url = rtrim((string) $this->cfg($config, 'vault_url'), '/') . '/secrets?maxresults=1&api-version=' . rawurlencode((string) $this->cfg($config, 'api_version', '7.4'));
 
-		list($status, $body, $herr) = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
+		[$status, $body, $herr] = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
 
 		if ($status === null) {
 			return array(false, $herr);
@@ -137,13 +137,13 @@ class AzureKeyVaultProvider extends AbstractProvider {
 	}
 
 	public function resolve(array $config, string $reference): array {
-		list($locator, $json_key) = $this->splitReference($reference);
+		[$locator, $json_key] = $this->splitReference($reference);
 
 		if ($locator === '') {
 			return array(false, null, __('A Key Vault secret name is required.', 'credentials'));
 		}
 
-		list($token, $err) = $this->accessToken($config);
+		[$token, $err] = $this->accessToken($config);
 
 		if ($token === null) {
 			return array(false, null, $err);
@@ -157,7 +157,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 		$url = rtrim((string) $this->cfg($config, 'vault_url'), '/') . '/secrets/' . $name . $version
 			. '?api-version=' . rawurlencode((string) $this->cfg($config, 'api_version', '7.4'));
 
-		list($status, $body, $herr) = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
+		[$status, $body, $herr] = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
 
 		if ($status === null) {
 			return array(false, null, $herr);
@@ -208,7 +208,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 			'scope'         => self::SCOPE,
 		));
 
-		list($status, $resp, $err) = $this->http($config, 'POST', $url, array('Content-Type: application/x-www-form-urlencoded', 'Accept: application/json'), $body);
+		[$status, $resp, $err] = $this->http($config, 'POST', $url, array('Content-Type: application/x-www-form-urlencoded', 'Accept: application/json'), $body);
 
 		if ($status === null) {
 			return array(null, $err);
@@ -243,7 +243,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 			$url .= '&client_id=' . rawurlencode($client);
 		}
 
-		list($status, $resp, $err) = $this->http($config, 'GET', $url, array('Metadata: true', 'Accept: application/json'));
+		[$status, $resp, $err] = $this->http($config, 'GET', $url, array('Metadata: true', 'Accept: application/json'));
 
 		if ($status === null || $status < 200 || $status >= 300) {
 			return array(null, __('Unable to obtain a Managed Identity token; is Cacti running on an Azure resource with an identity assigned?', 'credentials'));
