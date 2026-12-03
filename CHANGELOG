@@ -12,6 +12,7 @@
 -feature: Add a 'Secret Providers' menu pick and breadcrumb navigation, gated on the core Users/Groups permission
 -bug: Changing the Provider Type or Secret Provider on an edit form now reloads via an AJAX callback instead of a full page navigation, and the dropdowns keep triggering the reload after the first change; the reload helper feature-detects loadUrl() (Cacti 1.3+) and falls back to loadPageNoHeader() on the 1.2.x compat floor
 -bug: Restrict Google service-account token exchanges to supported Google OAuth endpoints
+-bug: Replace the no-op `curl_close()` calls deprecated in PHP 8.5; the replacement also runs on PHP 8.2
 
 Documentation update (unreleased): Refresh README release/source compatibility,
 installation guidance and source-checked behavior.

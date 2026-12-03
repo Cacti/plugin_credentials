@@ -567,5 +567,5 @@ function credentials_type_options(): array {
 function credentials_get_type(string $code): array|false {
 	$types = credentials_types();
 
-	return isset($types[$code]) ? $types[$code] : false;
+	return $types[$code] ?? false;
 }

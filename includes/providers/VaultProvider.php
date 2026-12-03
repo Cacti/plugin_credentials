@@ -144,14 +144,14 @@ class VaultProvider extends AbstractProvider {
 			return array(false, __('The %s address is required.', $this->product(), 'credentials'));
 		}
 
-		list($token, $err) = $this->authToken($config);
+		[$token, $err] = $this->authToken($config);
 
 		if ($token === null) {
 			return array(false, $err);
 		}
 
 		/* token lookup-self proves the token is valid and the server reachable */
-		list($status, $body, $terr) = $this->http(
+		[$status, $body, $terr] = $this->http(
 			$config,
 			'GET',
 			$this->base($config) . '/v1/auth/token/lookup-self',
@@ -170,7 +170,7 @@ class VaultProvider extends AbstractProvider {
 	}
 
 	public function resolve(array $config, string $reference): array {
-		list($path, $json_key) = $this->splitReference($reference);
+		[$path, $json_key] = $this->splitReference($reference);
 
 		if ($path === '') {
 			return array(false, null, __('The %s secret path is required.', $this->product(), 'credentials'));
@@ -178,7 +178,7 @@ class VaultProvider extends AbstractProvider {
 
 		/* a reference with no '#key' and a KV v2 data document is ambiguous;
 		 * default the key to the path leaf's common case only when selected */
-		list($token, $err) = $this->authToken($config);
+		[$token, $err] = $this->authToken($config);
 
 		if ($token === null) {
 			return array(false, null, $err);
@@ -194,7 +194,7 @@ class VaultProvider extends AbstractProvider {
 			$api_path = $mount . '/' . $rel;
 		}
 
-		list($status, $body, $herr) = $this->http(
+		[$status, $body, $herr] = $this->http(
 			$config,
 			'GET',
 			$this->base($config) . '/v1/' . $api_path,
@@ -264,7 +264,7 @@ class VaultProvider extends AbstractProvider {
 
 			$payload = json_encode(array('role_id' => $role_id, 'secret_id' => $secret_id));
 
-			list($status, $body, $err) = $this->http(
+			[$status, $body, $err] = $this->http(
 				$config,
 				'POST',
 				$this->base($config) . '/v1/auth/approle/login',
@@ -336,7 +336,7 @@ class VaultProvider extends AbstractProvider {
 			return '';
 		}
 
-		return implode('/', array_map('rawurlencode', explode('/', $path)));
+		return implode('/', array_map(rawurlencode(...), explode('/', $path)));
 	}
 
 	/**

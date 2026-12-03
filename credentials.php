@@ -231,7 +231,7 @@ function form_save(): void {
 					exit;
 				}
 			} else {
-				list($enc_ok, $enc_val) = credentials_try_encrypt($posted);
+				[$enc_ok, $enc_val] = credentials_try_encrypt($posted);
 
 				if (!$enc_ok) {
 					raise_message('cred_encfail', __('Could not encrypt the secret. Verify the Cacti encryption key configuration and try again.', 'credentials'), MESSAGE_LEVEL_ERROR);
@@ -247,7 +247,7 @@ function form_save(): void {
 
 			/* constrain drop_array values to their declared options */
 			if ($field['method'] == 'drop_array' && isset($field['array']) && !array_key_exists($value, $field['array'])) {
-				$value = isset($field['default']) ? $field['default'] : '';
+				$value = $field['default'] ?? '';
 			}
 
 			if ($value === '' && !empty($field['required'])) {
@@ -295,7 +295,7 @@ function form_save(): void {
 	if (!empty($id) && !empty($prev_owner)) {
 		$save['user_id'] = $prev_owner;
 	} else {
-		$save['user_id'] = (isset($_SESSION['sess_user_id']) ? $_SESSION['sess_user_id'] : 0);
+		$save['user_id'] = ($_SESSION['sess_user_id'] ?? 0);
 	}
 
 	if ($provider_id > 0) {
@@ -493,7 +493,7 @@ function credentials_list(): void {
 	);
 
 	$sort_key    = get_request_var('sort_column');
-	$sort_column = isset($allowed_sort[$sort_key]) ? $allowed_sort[$sort_key] : 'c.name';
+	$sort_column = $allowed_sort[$sort_key] ?? 'c.name';
 	$sort_dir    = (strtoupper(get_request_var('sort_direction')) == 'DESC') ? 'DESC' : 'ASC';
 
 	$sql_where = '';
@@ -805,7 +805,7 @@ function credentials_edit(): void {
 			}
 
 			if ($field['method'] == 'textbox' || $field['method'] == 'textbox_password') {
-				$field['max_length'] = $render_as_ref ? 1024 : (isset($f['max_length']) ? $f['max_length'] : 255);
+				$field['max_length'] = $render_as_ref ? 1024 : ($f['max_length'] ?? 255);
 				$field['size']       = 60;
 			}
 
@@ -820,7 +820,7 @@ function credentials_edit(): void {
 				 * (a path/locator) the provider resolves, so it is shown in clear
 				 * and editable like any other field */
 				$field['friendly_name'] = $f['friendly_name'] . ' ' . ($provider_driver !== null ? '(' . $provider_driver->referenceLabel() . ')' : __('(reference)', 'credentials')) . (!empty($f['required']) ? ' *' : '');
-				$field['value']         = isset($props[$fname]) ? $props[$fname] : '';
+				$field['value']         = $props[$fname] ?? '';
 
 				if ($provider_driver !== null) {
 					$field['description'] .= '<br><br>' . $provider_driver->referenceHint();
@@ -835,7 +835,7 @@ function credentials_edit(): void {
 					$field['description'] .= '<br><br><em>' . __('No value stored yet.', 'credentials') . '</em>';
 				}
 			} else {
-				$field['value'] = isset($props[$fname]) ? $props[$fname] : (isset($f['default']) ? $f['default'] : '');
+				$field['value'] = $props[$fname] ?? $f['default'] ?? '';
 			}
 
 			$fields[$fname] = $field;

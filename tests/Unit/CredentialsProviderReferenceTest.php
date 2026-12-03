@@ -23,7 +23,6 @@ beforeAll(function () {
 function credentials_provider_invoke(string $method, array $args) {
 	$driver = new VaultProvider();
 	$ref    = new ReflectionMethod(VaultProvider::class, $method);
-	$ref->setAccessible(true);
 
 	return $ref->invokeArgs($driver, $args);
 }

@@ -77,7 +77,7 @@ function credentials_provider_registry(): array {
 function credentials_provider_driver(string $type): ?CredentialProvider {
 	$registry = credentials_provider_registry();
 
-	return isset($registry[$type]) ? $registry[$type] : null;
+	return $registry[$type] ?? null;
 }
 
 /**
@@ -106,7 +106,7 @@ function credentials_provider_type_options(): array {
 function credentials_provider_config_fields(string $type): array {
 	$driver = credentials_provider_driver($type);
 
-	return $driver !== null ? $driver->configFields() : array();
+	return $driver?->configFields() ?? array();
 }
 
 /**
@@ -155,7 +155,7 @@ function credentials_provider_get(int $id): array|false {
 	$config = array();
 
 	foreach ($fields as $name => $def) {
-		$value = isset($props[$name]) ? $props[$name] : (isset($def['default']) ? $def['default'] : '');
+		$value = $props[$name] ?? $def['default'] ?? '';
 
 		if (!empty($def['secret']) && $value !== '') {
 			$decrypted = credentials_decrypt($value);
@@ -199,7 +199,7 @@ function credentials_provider_options(int $include_disabled_id = 0): array {
 
 	if (cacti_sizeof($rows)) {
 		foreach ($rows as $row) {
-			$type_label = isset($labels[$row['type']]) ? $labels[$row['type']] : $row['type'];
+			$type_label = $labels[$row['type']] ?? $row['type'];
 			$suffix     = ($row['enabled'] == 'on') ? '' : ' ' . __('(disabled)', 'credentials');
 
 			$options[(int) $row['id']] = $row['name'] . ' [' . $type_label . ']' . $suffix;
@@ -226,7 +226,7 @@ function credentials_provider_options(int $include_disabled_id = 0): array {
  * @return string|false The plaintext secret, or false when it cannot be resolved.
  */
 function credentials_provider_resolve_reference(int $provider_id, string $reference): string|false {
-	$GLOBALS['__credentials_resolve_cache'] = $GLOBALS['__credentials_resolve_cache'] ?? array();
+	$GLOBALS['__credentials_resolve_cache'] ??= array();
 
 	$cache     = &$GLOBALS['__credentials_resolve_cache'];
 	$cache_key = $provider_id . '|' . $reference;
@@ -252,7 +252,7 @@ function credentials_provider_resolve_reference(int $provider_id, string $refere
 	/* credentials_provider_get() has already validated the driver type */
 	$driver = credentials_provider_driver($provider['type']);
 
-	list($ok, $value, $error) = $driver->resolve($provider['config'], $reference);
+	[$ok, $value, $error] = $driver->resolve($provider['config'], $reference);
 
 	if (!$ok || $value === null) {
 		/* $error is a fixed, non-sensitive diagnostic produced by the driver */
@@ -293,7 +293,7 @@ function credentials_provider_test(int $id): array {
 	/* credentials_provider_get() has already validated the driver type */
 	$driver = credentials_provider_driver($provider['type']);
 
-	list($ok, $message) = $driver->test($provider['config']);
+	[$ok, $message] = $driver->test($provider['config']);
 
 	return array((bool) $ok, (string) $message);
 }

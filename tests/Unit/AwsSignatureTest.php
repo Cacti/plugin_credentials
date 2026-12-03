@@ -83,7 +83,6 @@ it('sorts signed headers and includes a security token when present', function (
 
 it('selects the correct Secrets Manager endpoint per AWS partition', function () {
 	$host = new ReflectionMethod(AwsSecretsManagerProvider::class, 'host');
-	$host->setAccessible(true);
 
 	$driver = new AwsSecretsManagerProvider();
 
