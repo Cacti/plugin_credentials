@@ -23,7 +23,6 @@ beforeAll(function () {
 
 function credentials_test_aws_allowed_uri(string $uri): bool {
 	$method = new ReflectionMethod(AwsSecretsManagerProvider::class, 'allowedContainerUri');
-	$method->setAccessible(true);
 
 	return (bool) $method->invoke(new AwsSecretsManagerProvider(), $uri);
 }

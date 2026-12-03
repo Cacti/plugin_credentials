@@ -206,7 +206,6 @@ it('names OpenBao, not Vault, in authentication and payload diagnostics', functi
 it('keeps Vault diagnostics naming Vault', function () {
 	$driver            = new VaultProvider();
 	$reflection        = new ReflectionMethod($driver, 'product');
-	$reflection->setAccessible(true);
 
 	expect($reflection->invoke($driver))->toBe('Vault');
 
