@@ -1,4 +1,4 @@
-# GitHub Copilot Instructions
+# AI Coding Agent Instructions
 
 ## Priority Guidelines
 
