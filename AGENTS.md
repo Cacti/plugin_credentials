@@ -61,6 +61,11 @@ Every function MUST declare parameter and return types. Prefer precise types
 - Prefer single-quoted strings; short arrays (`[]`) are acceptable but match surrounding code.
 - ALL PHP files MUST carry the standard Cacti GPL v2 header block.
 
+### JavaScript
+
+- Use jQuery for all JavaScript DOM selection and manipulation, and always reference it through the `$` alias, for example `$('#id')`, `$('.class').addClass('active')`, and `$(document).on('click', '.selector', handler)`.
+- Do not use native DOM APIs to select or manipulate elements (`document.getElementById()`, `document.querySelector()`/`querySelectorAll()`, `getElementsByClassName()`, `innerHTML`, `classList`, `element.style`, `addEventListener()`, and similar), and do not write the long-form `jQuery(...)` in place of `$`.
+
 ## Security Standards
 
 ### Secrets
