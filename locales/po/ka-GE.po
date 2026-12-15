@@ -3,18 +3,7 @@
 # This file is distributed under the same license as the Cacti package.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: Cacti 1.0\n"
-"Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-10-16 19:37+0000\n"
-"PO-Revision-Date: 2026-11-28 02:15+0000\n"
-"Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
-"Language-Team: Georgian <https://translate.cacti.net/projects/cacti/core/ka/>\n"
-"Language: ka-GE\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
+msgstr "Project-Id-Version: Cacti 1.0\nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-10-16 19:37+0000\nPO-Revision-Date: 2026-12-15 08:18+0000\nLast-Translator: Ekaterine papava <papava.e@gtu.ge>\nLanguage-Team: Georgian <https://translate.cacti.net/projects/cacti/credentials/ka/>\nLanguage: ka-GE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: credential_providers.php:37 credentials.php:37
 msgid "Delete"
@@ -147,7 +136,7 @@ msgstr "ბოლო განახლება"
 
 #: credential_providers.php:557 credentials.php:649
 msgid "Yes"
-msgstr "დიახ"
+msgstr "კი"
 
 #: credential_providers.php:557 credentials.php:649
 msgid "No"
@@ -275,7 +264,7 @@ msgstr "გამოირთოს შემდეგი ავტორიზ�
 #: credentials.php:567 credentials.php:590 credentials.php:617 setup.php:255
 #: setup.php:273 setup.php:287
 msgid "Credentials"
-msgstr "ავტორიზაციის მონაცემები"
+msgstr "ავტორიზაციის დეტალები"
 
 #: credentials.php:582
 msgid "Any"
@@ -838,7 +827,7 @@ msgstr "საიდუმლოების პროვაიდერთა�
 
 #: includes/providers/AwsSecretsManagerProvider.php:39
 msgid "AWS Secrets Manager"
-msgstr "AWS Secrets Manager"
+msgstr "AWS-ის საიდუმლოების მმართველი"
 
 #: includes/providers/AwsSecretsManagerProvider.php:43
 msgid "Resolve secrets from AWS Secrets Manager using IAM access keys or an EC2/ECS instance role."
@@ -984,7 +973,7 @@ msgstr "AWS Secrets Manager-მა დააბრუნა HTTP %d."
 
 #: includes/providers/AzureKeyVaultProvider.php:42
 msgid "Azure Key Vault"
-msgstr "Azure Key Vault"
+msgstr "Azure-ის გასაღებების საცავი"
 
 #: includes/providers/AzureKeyVaultProvider.php:46
 msgid "Resolve secrets from Azure Key Vault using an Entra ID service principal or a Managed Identity."
@@ -1001,7 +990,7 @@ msgstr "Key Vault საიდუმლოს სახელი, სურვ�
 
 #: includes/providers/AzureKeyVaultProvider.php:60
 msgid "Vault URL"
-msgstr "Vault URL"
+msgstr "საცავის URL"
 
 #: includes/providers/AzureKeyVaultProvider.php:62
 msgid "The Key Vault base URL, for example https://my-vault.vault.azure.net."
@@ -1206,7 +1195,7 @@ msgstr "Conjur ავთენტიფიკაციამ ცარიელ�
 
 #: includes/providers/GcpSecretManagerProvider.php:39
 msgid "Google Cloud Secret Manager"
-msgstr "Google Cloud Secret Manager"
+msgstr "Google Cloud-ის საიდუმლოების მმართველი"
 
 #: includes/providers/GcpSecretManagerProvider.php:43
 msgid "Resolve secrets from Google Cloud Secret Manager using a service account key or the instance service account."
@@ -1362,7 +1351,7 @@ msgstr "ქსელის მოლოდინის ვადა OpenBao მ�
 
 #: includes/providers/VaultProvider.php:35
 msgid "HashiCorp Vault"
-msgstr "HashiCorp Vault"
+msgstr "HashiCorp-ის საცავი"
 
 #: includes/providers/VaultProvider.php:51
 msgid "Resolve secrets from a HashiCorp Vault KV v1 or v2 secrets engine using a token or AppRole."
