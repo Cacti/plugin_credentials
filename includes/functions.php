@@ -272,6 +272,26 @@ function credentials_secret_is_set(array $props, string $field): bool {
 }
 
 /**
+ * Get validated IDs from checked rows in a bulk-action POST.
+ *
+ * @param array $post The submitted form fields.
+ *
+ * @return array The selected row IDs.
+ */
+function credentials_selected_post_ids(array $post): array {
+	$ids = array();
+
+	foreach (array_keys($post) as $var) {
+		if (preg_match('/^chk_([0-9]+)$/', $var, $matches)) {
+			input_validate_input_number($matches[1], 'chk_id');
+			$ids[] = (int) $matches[1];
+		}
+	}
+
+	return $ids;
+}
+
+/**
  * Fetch and resolve a single credential, returning its non-secret fields as
  * stored and its secret fields as live plaintext. For a credential backed by
  * the local store the secret is decrypted; for one backed by an external

@@ -374,18 +374,8 @@ function form_actions(): void {
 		exit;
 	}
 
-	/* confirmation list. The checked rows arrive as chk_<id> fields - Cacti's
-	 * standard bulk-selection mechanism (see core user_domains.php). Validate
-	 * each id through the Cacti request API and bind them as prepared params. */
-	$ids   = array();
+	$ids   = credentials_selected_post_ids($_POST);
 	$items = '';
-
-	foreach (array_keys($_POST) as $var) {
-		if (preg_match('/^chk_([0-9]+)$/', $var, $matches)) {
-			input_validate_input_number($matches[1], 'chk_id');
-			$ids[] = (int) $matches[1];
-		}
-	}
 
 	$drp_action = get_nfilter_request_var('drp_action');
 
