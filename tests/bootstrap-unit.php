@@ -73,6 +73,12 @@ $GLOBALS['config'] = array(
 
 $GLOBALS['__test_db_calls']     = array();
 $GLOBALS['__test_db_fixtures']  = array();
+
+if (!function_exists('input_validate_input_number')) {
+	function input_validate_input_number(mixed $value, string $variable_name = ''): void {
+		$GLOBALS['__test_validated_input_numbers'][] = array($value, $variable_name);
+	}
+}
 $GLOBALS['__test_current_page'] = '';
 
 // Settings store backing read_config_option(); seeded with a valid 32-byte

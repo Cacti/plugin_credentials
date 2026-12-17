@@ -285,14 +285,7 @@ function form_actions(): void {
 		exit;
 	}
 
-	$ids = array();
-
-	foreach (array_keys($_POST) as $var) {
-		if (preg_match('/^chk_([0-9]+)$/', $var, $matches)) {
-			input_validate_input_number($matches[1], 'chk_id');
-			$ids[] = (int) $matches[1];
-		}
-	}
+	$ids = credentials_selected_post_ids($_POST);
 
 	$drp_action = get_nfilter_request_var('drp_action');
 
