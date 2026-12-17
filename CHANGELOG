@@ -1,23 +1,16 @@
-1.1
--feature: External secret providers - resolve credential secrets from HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Cloud Secret Manager and CyberArk Conjur
--feature: OpenBao secret provider (Vault-API compatible KV v1/v2 with Token or AppRole authentication)
--feature: Pluggable CredentialProvider driver interface and registry so additional secret stores can be added without changing the storage or UI layer
--feature: New 'credential_providers' table storing provider instances; per-connection secrets (tokens, keys, client secrets) encrypted with the Cacti core secret functions
--feature: New 'Secret Providers' management page (list/add/edit/enable/disable/delete) with a per-provider 'Test Connection' self-check
--feature: Per-credential 'Secret Provider' selector; a provider-backed secret field stores a non-sensitive reference the provider resolves at poll time instead of the secret itself
--feature: Support more than one provider instance of the same or different types side by side, mixing local and external storage per credential
--feature: Reference syntax with an optional '#key' selector to pull a single field from a JSON secret, and dotted paths into nested JSON
--feature: Per-request resolution cache so a poll does not repeatedly round-trip to a store; failures fail closed and are logged without leaking secrets
--feature: Add a 'provider_id' column to the 'credentials' table and an idempotent upgrade path for existing installations
--feature: Add a 'Secret Providers' menu pick and breadcrumb navigation, gated on the core Users/Groups permission
--bug: Changing the Provider Type or Secret Provider on an edit form now reloads via an AJAX callback instead of a full page navigation, and the dropdowns keep triggering the reload after the first change; the reload helper feature-detects loadUrl() (Cacti 1.3+) and falls back to loadPageNoHeader() on the 1.2.x compat floor
--bug: Restrict Google service-account token exchanges to supported Google OAuth endpoints
--bug: Replace the no-op `curl_close()` calls deprecated in PHP 8.5; the replacement also runs on PHP 8.2
+## ChangeLog
 
-Documentation update (unreleased): Refresh README release/source compatibility,
-installation guidance and source-checked behavior.
+--- 1.1 ---
 
-1.0
+* security#10: Restrict Google service-account token exchanges to the supported Google OAuth endpoints
+* issue#3: Drop the Tier prefix from the credential type labels and list the types alphabetically
+* issue#5: Reload the credential and Secret Provider edit forms through an AJAX callback when the Provider Type or Secret Provider changes, and keep the dropdowns reloading after the first change, on Cacti 1.3 and the 1.2.x compat floor
+* issue#18: Replace the `curl_close()` calls deprecated in PHP 8.5 so external secret lookups raise no deprecation warnings, while still running on PHP 8.2
+* feature#4: Resolve credential secrets from external secret providers (HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Cloud Secret Manager and CyberArk Conjur), managed on a new Secret Providers page with a Test Connection check and chosen per credential, where a secret field holds a reference, with an optional `#key` selector and dotted JSON paths, that is resolved at poll time, cached per request and fails closed without logging secrets
+* feature#7: Add OpenBao as a secret provider, with KV v1/v2 and Token or AppRole authentication
+
+--- 1.0 ---
+
 -feature: Initial release of the Credentials plugin
 -feature: Tier 1 credential types - SNMP v1/v2c Community, SNMP v3 (USM), Username/Password, SSH
 -feature: Tier 2 credential types - Bearer/API Token, API Key, GitHub PAT, OAuth 2.0 Client Credentials, HTTP Basic Auth
