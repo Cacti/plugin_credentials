@@ -123,7 +123,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 		/* listing a single secret proves data-plane access without naming one */
 		$url = rtrim((string) $this->cfg($config, 'vault_url'), '/') . '/secrets?maxresults=1&api-version=' . rawurlencode((string) $this->cfg($config, 'api_version', '7.4'));
 
-		[$status, $body, $herr] = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
+		[$status, $body, $herr] = $this->bearerGet($config, $url, $token);
 
 		if ($status === null) {
 			return array(false, $herr);
@@ -137,15 +137,11 @@ class AzureKeyVaultProvider extends AbstractProvider {
 	}
 
 	public function resolve(array $config, string $reference): array {
-		[$locator, $json_key] = $this->splitReference($reference);
+		[$locator, $json_key, $token, $err] = $this->prepareResolve($reference, __('A Key Vault secret name is required.', 'credentials'), function () use ($config) {
+			return $this->accessToken($config);
+		});
 
-		if ($locator === '') {
-			return array(false, null, __('A Key Vault secret name is required.', 'credentials'));
-		}
-
-		[$token, $err] = $this->accessToken($config);
-
-		if ($token === null) {
+		if ($err !== null) {
 			return array(false, null, $err);
 		}
 
@@ -157,7 +153,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 		$url = rtrim((string) $this->cfg($config, 'vault_url'), '/') . '/secrets/' . $name . $version
 			. '?api-version=' . rawurlencode((string) $this->cfg($config, 'api_version', '7.4'));
 
-		[$status, $body, $herr] = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
+		[$status, $body, $herr] = $this->bearerGet($config, $url, $token);
 
 		if ($status === null) {
 			return array(false, null, $herr);

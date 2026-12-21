@@ -97,7 +97,7 @@ class GcpSecretManagerProvider extends AbstractProvider {
 		/* listing secrets with a page size of 1 proves access to the project */
 		$url = 'https://secretmanager.googleapis.com/v1/projects/' . rawurlencode((string) $this->cfg($config, 'project_id')) . '/secrets?pageSize=1';
 
-		list($status, $body, $herr) = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
+		[$status, $body, $herr] = $this->bearerGet($config, $url, $token);
 
 		if ($status === null) {
 			return array(false, $herr);
@@ -111,15 +111,11 @@ class GcpSecretManagerProvider extends AbstractProvider {
 	}
 
 	public function resolve(array $config, string $reference): array {
-		[$locator, $json_key] = $this->splitReference($reference);
+		[$locator, $json_key, $token, $err] = $this->prepareResolve($reference, __('A Secret Manager secret name is required.', 'credentials'), function () use ($config) {
+			return $this->accessToken($config);
+		});
 
-		if ($locator === '') {
-			return array(false, null, __('A Secret Manager secret name is required.', 'credentials'));
-		}
-
-		[$token, $err] = $this->accessToken($config);
-
-		if ($token === null) {
+		if ($err !== null) {
 			return array(false, null, $err);
 		}
 
@@ -130,7 +126,7 @@ class GcpSecretManagerProvider extends AbstractProvider {
 		$url = 'https://secretmanager.googleapis.com/v1/projects/' . rawurlencode((string) $this->cfg($config, 'project_id'))
 			. '/secrets/' . $name . '/versions/' . $version . ':access';
 
-		[$status, $body, $herr] = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
+		[$status, $body, $herr] = $this->bearerGet($config, $url, $token);
 
 		if ($status === null) {
 			return array(false, null, $herr);

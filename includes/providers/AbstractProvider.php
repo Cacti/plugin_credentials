@@ -102,6 +102,41 @@ abstract class AbstractProvider implements CredentialProvider {
 	}
 
 	/**
+	 * Common first half of resolve() for the bearer-token REST stores: split the
+	 * reference, require a locator and obtain an access token.
+	 *
+	 * @param string   $reference The stored reference.
+	 * @param string   $missing   The error to return when no locator was given.
+	 * @param callable $get_token Returns a [string|null token, string error] pair.
+	 *
+	 * @return array A [locator, json_key, token, error] quad; error is null on success.
+	 */
+	protected function prepareResolve(string $reference, string $missing, callable $get_token): array {
+		[$locator, $json_key] = $this->splitReference($reference);
+
+		if ($locator === '') {
+			return array($locator, $json_key, null, $missing);
+		}
+
+		[$token, $err] = $get_token();
+
+		if ($token === null) {
+			return array($locator, $json_key, null, $err);
+		}
+
+		return array($locator, $json_key, $token, null);
+	}
+
+	/**
+	 * Issue an authenticated JSON GET with a bearer token.
+	 *
+	 * @return array The http() [status, body, error] triple.
+	 */
+	protected function bearerGet(array $config, string $url, string $token): array {
+		return $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
+	}
+
+	/**
 	 * Select the final secret value from a store payload. When a JSON key was
 	 * requested the payload is decoded and the key extracted; otherwise the raw
 	 * payload is returned unchanged. A requested key that is missing - or a
