@@ -172,3 +172,9 @@ describe('Google Cloud Secret Manager', function () {
 		'error'      => array(array(credentials_bearer_token(), array(null, '', 'refused')), false, 'refused'),
 	));
 });
+
+it('names only the HTTP status when a driver does not override bearerError()', function () {
+	$method = new ReflectionMethod(VaultProvider::class, 'bearerError');
+
+	expect($method->invoke(new VaultProvider(), 503, 'body'))->toBe('HTTP 503');
+});
