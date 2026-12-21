@@ -29,8 +29,10 @@
         guards are web entry points that cannot be loaded into the isolated
         unit process, and the concrete provider drivers perform live network
         I/O; those are measured by the patch-coverage allowlist rather than
-        Clover. includes/providers.php is the pure registry/orchestration
-        library and is measured here.
+        Clover, except the shared bearer-token base class and the Azure and
+        Google Cloud drivers, whose HTTP layer the unit tests stub.
+        includes/providers.php is the pure registry/orchestration library and
+        is measured here.
     -->
     <source>
         <include>
@@ -38,6 +40,8 @@
             <file>includes/arrays.php</file>
             <file>includes/functions.php</file>
             <file>includes/providers.php</file>
+            <file>includes/providers/AbstractProvider.php</file>
+            <file>includes/providers/AzureKeyVaultProvider.php</file>
             <file>includes/providers/GcpSecretManagerProvider.php</file>
         </include>
     </source>

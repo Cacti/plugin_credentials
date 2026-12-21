@@ -123,17 +123,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 		/* listing a single secret proves data-plane access without naming one */
 		$url = rtrim((string) $this->cfg($config, 'vault_url'), '/') . '/secrets?maxresults=1&api-version=' . rawurlencode((string) $this->cfg($config, 'api_version', '7.4'));
 
-		[$status, $body, $herr] = $this->bearerGet($config, $url, $token);
-
-		if ($status === null) {
-			return array(false, $herr);
-		}
-
-		if ($status >= 200 && $status < 300) {
-			return array(true, __('Successfully authenticated to Azure Key Vault.', 'credentials'));
-		}
-
-		return array(false, $this->apiError($status, $body));
+		return $this->bearerProbe($config, $url, $token, __('Successfully authenticated to Azure Key Vault.', 'credentials'));
 	}
 
 	public function resolve(array $config, string $reference): array {
@@ -153,27 +143,13 @@ class AzureKeyVaultProvider extends AbstractProvider {
 		$url = rtrim((string) $this->cfg($config, 'vault_url'), '/') . '/secrets/' . $name . $version
 			. '?api-version=' . rawurlencode((string) $this->cfg($config, 'api_version', '7.4'));
 
-		[$status, $body, $herr] = $this->bearerGet($config, $url, $token);
+		return $this->bearerRead($config, $url, $token, __('The Key Vault secret \'%s\' was not found.', $parts[0], 'credentials'), static function (?array $decoded): array {
+			if ($decoded === null || !isset($decoded['value'])) {
+				return array(null, __('Azure returned an unexpected response reading the secret.', 'credentials'));
+			}
 
-		if ($status === null) {
-			return array(false, null, $herr);
-		}
-
-		if ($status === 404) {
-			return array(false, null, __('The Key Vault secret \'%s\' was not found.', $parts[0], 'credentials'));
-		}
-
-		if ($status < 200 || $status >= 300) {
-			return array(false, null, $this->apiError($status, $body));
-		}
-
-		$decoded = $this->decodeJson($body);
-
-		if ($decoded === null || !isset($decoded['value'])) {
-			return array(false, null, __('Azure returned an unexpected response reading the secret.', 'credentials'));
-		}
-
-		return $this->selectValue((string) $decoded['value'], $json_key);
+			return array((string) $decoded['value'], '');
+		}, $json_key);
 	}
 
 	/**
@@ -262,7 +238,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 	 *
 	 * @return string
 	 */
-	private function apiError(int $status, string $body): string {
+	protected function bearerError(int $status, string $body): string {
 		$decoded = json_decode($body, true);
 
 		if (is_array($decoded) && isset($decoded['error']['message'])) {
