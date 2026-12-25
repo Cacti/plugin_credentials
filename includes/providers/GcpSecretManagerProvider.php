@@ -97,29 +97,15 @@ class GcpSecretManagerProvider extends AbstractProvider {
 		/* listing secrets with a page size of 1 proves access to the project */
 		$url = 'https://secretmanager.googleapis.com/v1/projects/' . rawurlencode((string) $this->cfg($config, 'project_id')) . '/secrets?pageSize=1';
 
-		list($status, $body, $herr) = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
-
-		if ($status === null) {
-			return array(false, $herr);
-		}
-
-		if ($status >= 200 && $status < 300) {
-			return array(true, __('Successfully authenticated to Google Cloud Secret Manager.', 'credentials'));
-		}
-
-		return array(false, $this->apiError($status, $body));
+		return $this->bearerProbe($config, $url, $token, __('Successfully authenticated to Google Cloud Secret Manager.', 'credentials'));
 	}
 
 	public function resolve(array $config, string $reference): array {
-		[$locator, $json_key] = $this->splitReference($reference);
+		[$locator, $json_key, $token, $err] = $this->prepareResolve($reference, __('A Secret Manager secret name is required.', 'credentials'), function () use ($config) {
+			return $this->accessToken($config);
+		});
 
-		if ($locator === '') {
-			return array(false, null, __('A Secret Manager secret name is required.', 'credentials'));
-		}
-
-		[$token, $err] = $this->accessToken($config);
-
-		if ($token === null) {
+		if ($err !== null) {
 			return array(false, null, $err);
 		}
 
@@ -130,33 +116,19 @@ class GcpSecretManagerProvider extends AbstractProvider {
 		$url = 'https://secretmanager.googleapis.com/v1/projects/' . rawurlencode((string) $this->cfg($config, 'project_id'))
 			. '/secrets/' . $name . '/versions/' . $version . ':access';
 
-		[$status, $body, $herr] = $this->http($config, 'GET', $url, array('Authorization: Bearer ' . $token, 'Accept: application/json'));
+		return $this->bearerRead($config, $url, $token, __('The Secret Manager secret \'%s\' was not found.', $parts[0], 'credentials'), static function (?array $decoded): array {
+			if ($decoded === null || !isset($decoded['payload']['data'])) {
+				return array(null, __('Google Cloud returned an unexpected response reading the secret.', 'credentials'));
+			}
 
-		if ($status === null) {
-			return array(false, null, $herr);
-		}
+			$payload = base64_decode((string) $decoded['payload']['data'], true);
 
-		if ($status === 404) {
-			return array(false, null, __('The Secret Manager secret \'%s\' was not found.', $parts[0], 'credentials'));
-		}
+			if ($payload === false) {
+				return array(null, __('The Secret Manager payload could not be decoded.', 'credentials'));
+			}
 
-		if ($status < 200 || $status >= 300) {
-			return array(false, null, $this->apiError($status, $body));
-		}
-
-		$decoded = $this->decodeJson($body);
-
-		if ($decoded === null || !isset($decoded['payload']['data'])) {
-			return array(false, null, __('Google Cloud returned an unexpected response reading the secret.', 'credentials'));
-		}
-
-		$payload = base64_decode((string) $decoded['payload']['data'], true);
-
-		if ($payload === false) {
-			return array(false, null, __('The Secret Manager payload could not be decoded.', 'credentials'));
-		}
-
-		return $this->selectValue($payload, $json_key);
+			return array($payload, '');
+		}, $json_key);
 	}
 
 	/**
@@ -184,13 +156,13 @@ class GcpSecretManagerProvider extends AbstractProvider {
 			return array(null, __('The service account key JSON is invalid or incomplete.', 'credentials'));
 		}
 
-	$token_uri = array_key_exists('token_uri', $sa) ? $sa['token_uri'] : 'https://oauth2.googleapis.com/token';
+		$token_uri = array_key_exists('token_uri', $sa) ? $sa['token_uri'] : 'https://oauth2.googleapis.com/token';
 
 		if (!is_string($token_uri) || !$this->validTokenUri($token_uri)) {
 			return array(null, __('The service account token URI must be a supported Google OAuth endpoint.', 'credentials'));
 		}
 
-		$now       = time();
+		$now = time();
 
 		$claims = array(
 			'iss'   => $sa['client_email'],
@@ -329,7 +301,7 @@ class GcpSecretManagerProvider extends AbstractProvider {
 	 *
 	 * @return string
 	 */
-	private function apiError(int $status, string $body): string {
+	protected function bearerError(int $status, string $body): string {
 		$decoded = json_decode($body, true);
 
 		if (is_array($decoded) && isset($decoded['error']['message'])) {
