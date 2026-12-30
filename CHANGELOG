@@ -1,9 +1,12 @@
 ## ChangeLog
 
---- 1.1 ---
+--- develop ---
 
 * security#35: Changing the address, AWS region or CA of a secret provider, turning its TLS verification off, or changing the host, port, server or token URL of a credential requires the secrets to be entered again; the form names them. An AWS region has to be a valid region name, in any case, unless an Endpoint Override is set
-* security#35: Request a Managed Identity token for Azure Key Vault only when the Vault URL is that of a vault in the public Azure cloud (`https://<vault-name>.vault.azure.net`), and check this on save
+* security#35: Request a Managed Identity token for Azure Key Vault only when the Vault URL is that of a vault in the public Azure cloud (`https://<vault-name>.vault.azure.net`), and check this on save. A provider that uses another host name, such as a reverse proxy, no longer resolves
+
+--- 1.1 ---
+
 * security#10: Restrict Google service-account token exchanges to the supported Google OAuth endpoints
 * issue#3: Drop the Tier prefix from the credential type labels and list the types alphabetically
 * issue#5: Reload the credential and Secret Provider edit forms through an AJAX callback when the Provider Type or Secret Provider changes, and keep the dropdowns reloading after the first change, on Cacti 1.3 and the 1.2.x compat floor
