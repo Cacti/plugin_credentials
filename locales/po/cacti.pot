@@ -49,7 +49,7 @@ msgstr ""
 msgid "'%s' is required."
 msgstr ""
 
-#: credential_providers.php:209
+#: credential_providers.php:108
 #: includes/providers/AwsSecretsManagerProvider.php:410
 #, php-format
 msgid "'%s' is not valid."

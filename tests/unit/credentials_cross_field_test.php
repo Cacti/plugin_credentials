@@ -166,6 +166,7 @@ it('compares the host the AWS driver connects to', function (array $old, array $
 		->and($refused === '' ? '' : explode("'", $refused)[1])->toBe($changed);
 })->with(array(
 	'same region with spaces'      => array(array('region' => 'us-east-1'), array('region' => ' us-east-1 '), ''),
+	'same region in capitals'      => array(array('region' => 'US-EAST-1'), array('region' => 'us-east-1'), ''),
 	'another region'               => array(array('region' => 'us-east-1'), array('region' => 'eu-west-1'), 'Region'),
 	'region with a slash'          => array(array('region' => 'us-east-1'), array('region' => 'us-east-1/'), 'Region'),
 	'slash removed'                => array(array('region' => 'us-east-1/'), array('region' => 'us-east-1'), 'Region'),

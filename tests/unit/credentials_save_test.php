@@ -98,8 +98,8 @@ it('refuses verification that is turned off with any value the driver reads as o
 		->and($result['messages'][0][1])->toContain("'Verify TLS Certificate'")->toContain('Nothing was saved');
 })->with(array('', '0', 'off', 'false'));
 
-it('saves only a valid AWS region', function (string $region, bool $valid) {
-	$result = credentials_test_save('credential_providers.php', 'aws', array('region' => 'us-east-1', 'secret_access_key' => 'stored'), array('region' => $region, 'secret_access_key' => 'entered'));
+it('saves only a valid AWS region, or any region with an endpoint override', function (string $region, bool $valid, string $endpoint = '') {
+	$result = credentials_test_save('credential_providers.php', 'aws', array('region' => 'us-east-1', 'secret_access_key' => 'stored'), array('region' => $region, 'endpoint' => $endpoint, 'secret_access_key' => 'entered'));
 
 	expect($result['props'] !== null)->toBe($valid)
 		->and($result['messages'])->toHaveCount(1)
@@ -114,7 +114,20 @@ it('saves only a valid AWS region', function (string $region, bool $valid) {
 	array('example.com/us-east-1', false),
 	array("us-east-1\nx", false),
 	array('us', false),
+	array('US-EAST-1', true),
+	array('local', false),
+	array('local', false, ' '),
+	array('local', true, 'http://localhost:4566'),
+	array('US-EAST-1', true, 'http://localhost:4566'),
 ));
+
+it('keeps the stored secret of a provider with an endpoint override and any region', function (string $region) {
+	$props  = array('region' => $region, 'endpoint' => 'http://localhost:4566', 'access_key_id' => 'id');
+	$result = credentials_test_save('credential_providers.php', 'aws', $props + array('secret_access_key' => 'stored'), $props);
+
+	expect($result['props']['secret_access_key'])->toBe('stored')
+		->and($result['props']['region'])->toBe($region);
+})->with(array('local', 'US-EAST-1'));
 
 it('names the stored secrets it removed when only another one was entered', function () {
 	$props  = array('address' => 'https://one.example.com', 'auth_method' => 'approle', 'role_id' => 'cacti', 'tls_verify' => 'on');

@@ -27,17 +27,46 @@ function credentials_test_aws_allowed_uri(string $uri): bool {
 	return (bool) $method->invoke(new AwsSecretsManagerProvider(), $uri);
 }
 
-it('sends no request for a region that is not a region name', function () {
-	$driver = new class extends AwsSecretsManagerProvider {
+/**
+ * An AWS driver that records its requests instead of sending them.
+ *
+ * @return AwsSecretsManagerProvider
+ */
+function credentials_test_aws_driver(): AwsSecretsManagerProvider {
+	return new class extends AwsSecretsManagerProvider {
 		public array $urls = array();
 
+		public array $scopes = array();
+
 		protected function http(array $config, string $method, string $url, array $headers = array(), ?string $body = null): array {
-			$this->urls[] = $url;
+			$this->urls[]   = $url;
+			$this->scopes[] = preg_match('~Credential=[^/]+/\d+/([^/]+)/~', implode("\n", $headers), $match) ? $match[1] : '';
 
 			return array(200, '{}', '');
 		}
 	};
+}
 
+it('uses any region name with an endpoint override', function (string $region) {
+	$driver = credentials_test_aws_driver();
+	$config = array('access_key_id' => 'id', 'secret_access_key' => 'key', 'region' => $region, 'endpoint' => 'http://localhost:4566');
+
+	expect($driver->test($config)[0])->toBeTrue()
+		->and($driver->resolve($config, 'name')[2])->not->toContain('is not valid')
+		->and($driver->urls)->toBe(array('http://localhost:4566/', 'http://localhost:4566/'))
+		->and($driver->scopes)->toBe(array($region, $region));
+})->with(array('local', 'US-EAST-1', 'us-east-1'));
+
+it('reads a region without an endpoint override in lower case', function (string $endpoint) {
+	$driver = credentials_test_aws_driver();
+
+	expect($driver->test(array('access_key_id' => 'id', 'secret_access_key' => 'key', 'region' => 'CN-North-1', 'endpoint' => $endpoint))[0])->toBeTrue()
+		->and($driver->urls)->toBe(array('https://secretsmanager.cn-north-1.amazonaws.com.cn/'))
+		->and($driver->scopes)->toBe(array('cn-north-1'));
+})->with(array('', ' '));
+
+it('sends no request for a region that is not a region name', function () {
+	$driver = credentials_test_aws_driver();
 	$config = array('access_key_id' => 'id', 'secret_access_key' => 'key');
 
 	expect($driver->test($config + array('region' => 'us-east-1/'))[0])->toBeFalse()
