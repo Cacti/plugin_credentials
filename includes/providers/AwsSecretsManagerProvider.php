@@ -59,6 +59,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 				'description'   => __('The AWS region hosting the secrets, for example us-east-1.', 'credentials'),
 				'required'      => true,
 				'max_length'    => 64,
+				'address'       => true,
 			),
 			'use_instance_role' => array(
 				'friendly_name' => __('Use Instance Role', 'credentials'),
@@ -90,6 +91,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 				'friendly_name' => __('Endpoint Override', 'credentials'),
 				'method'        => 'textbox',
 				'description'   => __('An optional endpoint override (for VPC endpoints or testing). Defaults to the public AWS endpoint for the region.', 'credentials'),
+				'address'       => true,
 				'max_length'    => 255,
 			),
 			'timeout' => array(

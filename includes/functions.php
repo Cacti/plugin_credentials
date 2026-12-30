@@ -182,6 +182,46 @@ function credentials_try_encrypt(string $plaintext): array {
 }
 
 /**
+ * Pick the stored secrets that may stand in for the secret fields left blank on
+ * an edit form. They are kept for the address they were entered for: when a field
+ * marked 'address' differs in any way from its stored value, none is reused.
+ *
+ * @param array    $fields The field definitions of the credential or provider type.
+ * @param array    $stored The stored property map; empty when there is nothing to reuse.
+ * @param callable $posted Returns the submitted value of a field name, '' when absent.
+ *
+ * @return array A [array stored properties to reuse, string message] pair; the message
+ *               names the secrets that have to be entered again, or is ''.
+ */
+function credentials_reusable_secrets(array $fields, array $stored, callable $posted): array {
+	$address = '';
+	$dropped = array();
+
+	foreach ($fields as $name => $field) {
+		$old = (string) ($stored[$name] ?? '');
+		$new = (string) $posted($name);
+
+		if (!empty($field['address']) && $new !== $old && $address === '') {
+			$address = $field['friendly_name'];
+		}
+
+		if (!empty($field['secret']) && $old !== '' && $new === '') {
+			$dropped[] = $field['friendly_name'];
+		}
+	}
+
+	if ($address === '' || !cacti_sizeof($stored)) {
+		return array($stored, '');
+	}
+
+	if (!cacti_sizeof($dropped)) {
+		return array(array(), '');
+	}
+
+	return array(array(), __('\'%s\' has changed, so the stored secrets were not used for the new value. Enter again those you need: %s.', $address, implode(', ', $dropped), 'credentials'));
+}
+
+/**
  * Validate mode-dependent (cross-field) requirements for a credential type: an
  * SSH credential needs the secret matching its chosen auth method, and an SNMP
  * v3 credential needs a valid USM security level with the matching passphrases.

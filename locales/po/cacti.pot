@@ -810,6 +810,13 @@ msgstr ""
 msgid "An optional PEM CA bundle used to verify the peer."
 msgstr ""
 
+#: includes/functions.php:221
+#, php-format
+msgid ""
+"'%s' has changed, so the stored secrets were not used for the new value. "
+"Enter again those you need: %s."
+msgstr ""
+
 #: includes/functions.php:199
 msgid "A password is required for SSH password authentication."
 msgstr ""

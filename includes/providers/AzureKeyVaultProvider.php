@@ -60,6 +60,7 @@ class AzureKeyVaultProvider extends AbstractProvider {
 				'friendly_name' => __('Vault URL', 'credentials'),
 				'method'        => 'textbox',
 				'description'   => __('The Key Vault base URL, for example https://my-vault.vault.azure.net.', 'credentials'),
+				'address'       => true,
 				'required'      => true,
 				'max_length'    => 255,
 			),

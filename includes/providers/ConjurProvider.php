@@ -53,6 +53,7 @@ class ConjurProvider extends AbstractProvider {
 				'friendly_name' => __('Appliance URL', 'credentials'),
 				'method'        => 'textbox',
 				'description'   => __('The base URL of the Conjur appliance, for example https://conjur.example.com.', 'credentials'),
+				'address'       => true,
 				'required'      => true,
 				'max_length'    => 255,
 			),

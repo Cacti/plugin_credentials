@@ -106,7 +106,10 @@ Providers are pluggable: implement the `CredentialProvider` interface (see
 `includes/providers/`) and register the driver in
 `credentials_provider_registry()`. Nothing in the storage or UI layer needs to
 change — the new type automatically appears in the provider type selector and
-its configuration fields render from the driver's `configFields()`.
+its configuration fields render from the driver's `configFields()`. Mark the
+field that holds the address of the store with `'address' => true`: when an
+administrator changes it, secret fields left blank are not filled in from the
+stored values and have to be entered again.
 
 ## Access control
 

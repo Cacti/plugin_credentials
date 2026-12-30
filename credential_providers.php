@@ -137,6 +137,13 @@ function form_save(): void {
 		}
 	}
 
+	/* a stored secret is reused only while the address it was entered for is unchanged */
+	[$prev_props, $reenter] = credentials_reusable_secrets($config_fields, $prev_props, fn (string $fname): string => isset_request_var($fname) ? get_nfilter_request_var($fname) : '');
+
+	if ($reenter !== '') {
+		raise_message('prov_reenter', $reenter, MESSAGE_LEVEL_WARN);
+	}
+
 	/* if any secret is being set and core encryption is unavailable, fail closed */
 	$needs_encryption = false;
 

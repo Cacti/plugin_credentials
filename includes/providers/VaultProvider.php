@@ -65,6 +65,7 @@ class VaultProvider extends AbstractProvider {
 				'friendly_name' => __('Vault Address', 'credentials'),
 				'method'        => 'textbox',
 				'description'   => __('The base URL of the Vault server, for example https://vault.example.com:8200.', 'credentials'),
+				'address'       => true,
 				'required'      => true,
 				'max_length'    => 255,
 			),
