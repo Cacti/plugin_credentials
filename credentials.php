@@ -71,7 +71,8 @@ switch (get_request_var('action')) {
 /**
  * Persist a credential from the edit form. Secret fields are encrypted with the
  * Cacti core secret functions; a blank secret on an existing credential keeps
- * the previously stored value. Switching the credential type replaces the
+ * the previously stored value while the address leads to the same destination, see
+ * credentials_reusable_secrets(). Switching the credential type replaces the
  * type-specific properties entirely (the user is warned client-side first).
  *
  * @return void
@@ -161,11 +162,14 @@ function form_save(): void {
 		}
 	}
 
-	/* a stored secret is reused only while the address it was entered for is unchanged */
-	[$prev_props, $reenter] = credentials_reusable_secrets($use_provider ? array() : $definition['fields'], $prev_props, fn (string $fname): string => isset_request_var($fname) ? get_nfilter_request_var($fname) : '');
+	/* a stored secret is reused only for the destination it was entered for */
+	[$prev_props, $refused, $removed] = credentials_reusable_secrets($use_provider ? array() : $definition['fields'], $prev_props, fn (string $fname): string => isset_request_var($fname) ? get_nfilter_request_var($fname) : '');
 
-	if ($reenter !== '') {
-		raise_message('cred_reenter', $reenter, MESSAGE_LEVEL_WARN);
+	if ($refused !== '') {
+		raise_message('cred_reenter', $refused, MESSAGE_LEVEL_ERROR);
+		header('Location: credentials.php?action=edit' . ($id > 0 ? '&id=' . $id : '') . '&type=' . $type);
+
+		exit;
 	}
 
 	/* if any secret is being set and core encryption is unavailable, fail closed
@@ -330,7 +334,7 @@ function form_save(): void {
 	}
 
 	if ($new_id) {
-		raise_message('cred_saved', __('Credential saved.', 'credentials'), MESSAGE_LEVEL_INFO);
+		raise_message('cred_saved', $removed !== '' ? $removed : __('Credential saved.', 'credentials'), $removed !== '' ? MESSAGE_LEVEL_WARN : MESSAGE_LEVEL_INFO);
 		header('Location: credentials.php?action=edit&id=' . $new_id);
 	} else {
 		raise_message('cred_savefail', __('Failed to save the credential.', 'credentials'), MESSAGE_LEVEL_ERROR);
@@ -827,7 +831,7 @@ function credentials_edit(): void {
 				$field['value'] = '';
 
 				if (credentials_secret_is_set($props, $fname)) {
-					$field['description'] .= '<br><br><strong>' . __('A value is currently stored (encrypted).', 'credentials') . '</strong> ' . __('Leave this blank to keep it, or enter a new value to replace it.', 'credentials');
+					$field['description'] .= '<br><br><strong>' . __('A value is currently stored (encrypted).', 'credentials') . '</strong> ' . __('Leave this blank to keep it, or enter a new value to replace it. After a change of the address or of the TLS settings it has to be entered again.', 'credentials');
 				} else {
 					$field['description'] .= '<br><br><em>' . __('No value stored yet.', 'credentials') . '</em>';
 				}

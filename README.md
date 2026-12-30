@@ -107,8 +107,10 @@ Providers are pluggable: implement the `CredentialProvider` interface (see
 `credentials_provider_registry()`. Nothing in the storage or UI layer needs to
 change — the new type automatically appears in the provider type selector and
 its configuration fields render from the driver's `configFields()`. Mark the
-field that holds the address of the store with `'address' => true`: when an
-administrator changes it, secret fields left blank are not filled in from the
+field that holds the address of the store with `'address' => true`, the TLS
+verification toggle with `'address' => 'verify'` and the CA bundle path with
+`'address' => 'path'`. When an administrator changes the address or the CA, or
+turns verification off, secret fields left blank are not filled in from the
 stored values and have to be entered again.
 
 ## Access control

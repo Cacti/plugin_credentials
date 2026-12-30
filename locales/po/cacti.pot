@@ -196,12 +196,14 @@ msgstr ""
 msgid "Whether this provider is available to resolve credential secrets."
 msgstr ""
 
-#: credential_providers.php:697 credentials.php:833
+#: credential_providers.php:701 credentials.php:834
 msgid "A value is currently stored (encrypted)."
 msgstr ""
 
-#: credential_providers.php:697 credentials.php:833
-msgid "Leave this blank to keep it, or enter a new value to replace it."
+#: credential_providers.php:701 credentials.php:834
+msgid ""
+"Leave this blank to keep it, or enter a new value to replace it. After a "
+"change of the address or of the TLS settings it has to be entered again."
 msgstr ""
 
 #: credential_providers.php:699 credentials.php:835
@@ -810,11 +812,18 @@ msgstr ""
 msgid "An optional PEM CA bundle used to verify the peer."
 msgstr ""
 
-#: includes/functions.php:221
+#: includes/functions.php:268
 #, php-format
 msgid ""
-"'%s' has changed, so the stored secrets were not used for the new value. "
-"Enter again those you need: %s."
+"'%s' has changed, and the stored secrets are not used for the new value. "
+"Nothing was saved. Enter these again: %s."
+msgstr ""
+
+#: includes/functions.php:271
+#, php-format
+msgid ""
+"Saved. '%s' has changed, so these stored secrets were removed: %s. Enter them "
+"again if they are still needed."
 msgstr ""
 
 #: includes/functions.php:199
