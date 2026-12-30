@@ -212,7 +212,7 @@ function form_save(): void {
 	/* a field can depend on another one, so these checks need all values */
 	foreach ($config_fields as $fname => $field) {
 		if (isset($field['valid']) && !$field['valid']($props)) {
-			raise_message('prov_bad_' . $fname, __('\'%s\' is not valid.', $field['friendly_name'], 'credentials'), MESSAGE_LEVEL_ERROR);
+			raise_message('prov_bad_' . $fname, $field['invalid'] ?? __('\'%s\' is not valid.', $field['friendly_name'], 'credentials'), MESSAGE_LEVEL_ERROR);
 			header('Location: credential_providers.php?action=edit' . ($id > 0 ? '&id=' . $id : '') . '&type=' . $type);
 
 			exit;

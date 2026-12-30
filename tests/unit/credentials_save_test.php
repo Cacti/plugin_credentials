@@ -138,3 +138,18 @@ it('names the stored secrets it removed when only another one was entered', func
 		->and($result['messages'][0][0])->toBe(2)
 		->and($result['messages'][0][1])->toContain("'Vault Address'")->toContain('were removed: Token.');
 });
+
+it('saves a Managed Identity only with the address of a vault', function (string $auth_method, string $vault_url, bool $valid) {
+	$stored = array('vault_url' => 'https://store.example.com', 'auth_method' => 'managed_identity');
+	$result = credentials_test_save('credential_providers.php', 'azure', $stored, array('vault_url' => $vault_url, 'auth_method' => $auth_method));
+
+	expect($result['props']['vault_url'] ?? null)->toBe($valid ? $vault_url : null)
+		->and($result['messages'])->toHaveCount(1)
+		->and($result['messages'][0][0])->toBe($valid ? MESSAGE_LEVEL_INFO : MESSAGE_LEVEL_ERROR)
+		->and($result['messages'][0][1])->toContain($valid ? 'saved' : 'https://my-vault.vault.azure.net');
+})->with(array(
+	array('managed_identity', 'https://my-vault.vault.azure.net/', true),
+	array('managed_identity', 'https://store.example.com', false),
+	array('managed_identity', 'https://my-vault.vault.azure.net.example.com', false),
+	array('client_secret', 'https://store.example.com', true),
+));

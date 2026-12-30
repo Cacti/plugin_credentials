@@ -1080,7 +1080,10 @@ msgid "Vault URL"
 msgstr ""
 
 #: includes/providers/AzureKeyVaultProvider.php:62
-msgid "The Key Vault base URL, for example https://my-vault.vault.azure.net."
+msgid ""
+"The Key Vault base URL, for example https://my-vault.vault.azure.net. A "
+"Managed Identity needs a vault of the public Azure cloud, by the name Azure "
+"gave it."
 msgstr ""
 
 #: includes/providers/AzureKeyVaultProvider.php:69
@@ -1175,6 +1178,12 @@ msgstr ""
 
 #: includes/providers/AzureKeyVaultProvider.php:255
 msgid "The Managed Identity endpoint returned no access token."
+msgstr ""
+
+#: includes/providers/AzureKeyVaultProvider.php:264
+msgid ""
+"With a Managed Identity the Vault URL has to be that of a vault in the public "
+"Azure cloud, for example https://my-vault.vault.azure.net."
 msgstr ""
 
 #: includes/providers/AzureKeyVaultProvider.php:273
