@@ -200,20 +200,30 @@ function credentials_normalize_address(string $address): string {
 /**
  * Whether a posted field sends the secrets of its form somewhere else than the
  * stored value did. The 'address' marker of a field definition says how it is
- * compared: true for an address, 'path' for a CA bundle path and 'verify' for
- * the verification toggle, which counts only when it is turned off.
+ * compared: true for an address, 'path' for a CA bundle path, 'verify' for the
+ * verification toggle, which counts only when it is turned off, and a callable
+ * for a field that is one part of an address, which returns the whole address.
  *
- * @param array       $field The field definition.
- * @param string|null $old   The stored value, null when it was never stored.
- * @param string      $new   The posted value.
+ * @param string $name  The field name.
+ * @param array  $field The field definition.
+ * @param array  $old   The stored values.
+ * @param array  $new   The posted values.
  *
  * @return bool
  */
-function credentials_destination_changed(array $field, ?string $old, string $new): bool {
-	return match ($field['address'] ?? false) {
-		true     => credentials_normalize_address((string) $old) !== credentials_normalize_address($new),
-		'path'   => trim((string) $old) !== trim($new),
-		'verify' => $old !== '' && $new === '',
+function credentials_destination_changed(string $name, array $field, array $old, array $new): bool {
+	$marker = $field['address'] ?? false;
+	$before = (string) ($old[$name] ?? '');
+	$after  = (string) ($new[$name] ?? '');
+
+	if (is_array($marker)) {
+		return $before !== $after && credentials_normalize_address($marker($old)) !== credentials_normalize_address($marker($new));
+	}
+
+	return match ($marker) {
+		true     => credentials_normalize_address($before) !== credentials_normalize_address($after),
+		'path'   => trim($before) !== trim($after),
+		'verify' => credentials_flag_enabled($old, $name, true) && !credentials_flag_enabled($new, $name, true),
 		default  => false,
 	};
 }
@@ -236,19 +246,21 @@ function credentials_reusable_secrets(array $fields, array $stored, callable $po
 	$changed = '';
 	$dropped = array();
 	$entered = false;
+	$values  = array();
+
+	foreach (array_keys($fields) as $name) {
+		$values[$name] = (string) $posted($name);
+	}
 
 	foreach ($fields as $name => $field) {
-		$old = isset($stored[$name]) ? (string) $stored[$name] : null;
-		$new = (string) $posted($name);
-
-		if ($changed === '' && credentials_destination_changed($field, $old, $new)) {
+		if ($changed === '' && credentials_destination_changed($name, $field, $stored, $values)) {
 			$changed = $field['friendly_name'];
 		}
 
 		if (!empty($field['secret'])) {
-			if ($new !== '') {
+			if ($values[$name] !== '') {
 				$entered = true;
-			} elseif ((string) $old !== '') {
+			} elseif ((string) ($stored[$name] ?? '') !== '') {
 				$dropped[] = $field['friendly_name'];
 			}
 		}

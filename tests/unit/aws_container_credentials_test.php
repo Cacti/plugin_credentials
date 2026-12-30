@@ -27,6 +27,25 @@ function credentials_test_aws_allowed_uri(string $uri): bool {
 	return (bool) $method->invoke(new AwsSecretsManagerProvider(), $uri);
 }
 
+it('sends no request for a region that is not a region name', function () {
+	$driver = new class extends AwsSecretsManagerProvider {
+		public array $urls = array();
+
+		protected function http(array $config, string $method, string $url, array $headers = array(), ?string $body = null): array {
+			$this->urls[] = $url;
+
+			return array(200, '{}', '');
+		}
+	};
+
+	$config = array('access_key_id' => 'id', 'secret_access_key' => 'key');
+
+	expect($driver->test($config + array('region' => 'us-east-1/'))[0])->toBeFalse()
+		->and($driver->urls)->toBe(array())
+		->and($driver->test($config + array('region' => ' cn-north-1 '))[0])->toBeTrue()
+		->and($driver->urls)->toBe(array('https://secretsmanager.cn-north-1.amazonaws.com.cn/'));
+});
+
 it('accepts HTTPS and genuine loopback or link-local container endpoints', function () {
 	expect(credentials_test_aws_allowed_uri('https://example.com/creds'))->toBeTrue()
 		->and(credentials_test_aws_allowed_uri('http://127.0.0.1/creds'))->toBeTrue()

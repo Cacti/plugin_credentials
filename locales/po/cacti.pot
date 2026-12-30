@@ -49,6 +49,12 @@ msgstr ""
 msgid "'%s' is required."
 msgstr ""
 
+#: credential_providers.php:209
+#: includes/providers/AwsSecretsManagerProvider.php:410
+#, php-format
+msgid "'%s' is not valid."
+msgstr ""
+
 #: credential_providers.php:175 credentials.php:237
 msgid ""
 "Could not encrypt the secret. Verify the Cacti encryption key configuration "

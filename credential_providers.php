@@ -205,6 +205,13 @@ function form_save(): void {
 				exit;
 			}
 
+			if (isset($field['pattern']) && !preg_match($field['pattern'], trim($value))) {
+				raise_message('prov_bad_' . $fname, __('\'%s\' is not valid.', $field['friendly_name'], 'credentials'), MESSAGE_LEVEL_ERROR);
+				header('Location: credential_providers.php?action=edit' . ($id > 0 ? '&id=' . $id : '') . '&type=' . $type);
+
+				exit;
+			}
+
 			$props[$fname] = $value;
 		}
 	}

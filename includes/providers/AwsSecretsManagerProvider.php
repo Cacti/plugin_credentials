@@ -31,6 +31,9 @@
  * can be verified against the published AWS test vectors without a network.
  */
 class AwsSecretsManagerProvider extends AbstractProvider {
+	/* the region becomes a part of the host name */
+	private const REGION_PATTERN = '/^[a-z]{2,}(-[a-z]+)+-[0-9]+\z/';
+
 	public function type(): string {
 		return 'aws';
 	}
@@ -59,7 +62,8 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 				'description'   => __('The AWS region hosting the secrets, for example us-east-1.', 'credentials'),
 				'required'      => true,
 				'max_length'    => 64,
-				'address'       => true,
+				'address'       => array(self::class, 'apiUrl'),
+				'pattern'       => self::REGION_PATTERN,
 			),
 			'use_instance_role' => array(
 				'friendly_name' => __('Use Instance Role', 'credentials'),
@@ -91,7 +95,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 				'friendly_name' => __('Endpoint Override', 'credentials'),
 				'method'        => 'textbox',
 				'description'   => __('An optional endpoint override (for VPC endpoints or testing). Defaults to the public AWS endpoint for the region.', 'credentials'),
-				'address'       => true,
+				'address'       => array(self::class, 'apiUrl'),
 				'max_length'    => 255,
 			),
 			'timeout' => array(
@@ -398,8 +402,13 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 	 */
 	private function callApi(array $config, array $creds, string $target, array $payload): array {
 		$region = (string) $this->cfg($config, 'region');
-		$host   = $this->host($config, $region);
+		$url    = self::apiUrl($config);
+		$host   = (string) parse_url($url, PHP_URL_HOST);
 		$body   = json_encode($payload);
+
+		if (!preg_match(self::REGION_PATTERN, $region)) {
+			return array(false, null, '', __('\'%s\' is not valid.', __('Region', 'credentials'), 'credentials'));
+		}
 
 		if ($body === false) {
 			return array(false, null, '', __('Unable to encode the AWS request.', 'credentials'));
@@ -427,10 +436,6 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 			$header_lines[] = $this->headerName($name) . ': ' . $value;
 		}
 
-		$scheme   = 'https://';
-		$endpoint = (string) $this->cfg($config, 'endpoint');
-		$url      = $endpoint !== '' ? rtrim($endpoint, '/') . '/' : $scheme . $host . '/';
-
 		[$status, $resp, $err] = $this->http($config, 'POST', $url, $header_lines, $body);
 
 		if ($status === null) {
@@ -441,25 +446,28 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 	}
 
 	/**
-	 * The Secrets Manager host for a region, honouring an endpoint override.
+	 * The Secrets Manager URL every signed request goes to: the endpoint
+	 * override, or the public endpoint of the region. The edit form compares it
+	 * to see whether a change sends the secrets somewhere else.
 	 *
-	 * @param array  $config The decrypted provider configuration.
-	 * @param string $region The AWS region.
+	 * @param array $config The provider configuration.
 	 *
 	 * @return string
 	 */
-	private function host(array $config, string $region): string {
-		$endpoint = (string) $this->cfg($config, 'endpoint');
+	public static function apiUrl(array $config): string {
+		$endpoint = trim((string) ($config['endpoint'] ?? ''));
 
 		if ($endpoint !== '') {
-			return (string) parse_url($endpoint, PHP_URL_HOST);
+			return rtrim($endpoint, '/') . '/';
 		}
+
+		$region = trim((string) ($config['region'] ?? ''));
 
 		/* the China partition (cn-north-1, cn-northwest-1) uses the
 		 * amazonaws.com.cn DNS suffix rather than amazonaws.com */
 		$suffix = str_starts_with($region, 'cn-') ? 'amazonaws.com.cn' : 'amazonaws.com';
 
-		return 'secretsmanager.' . $region . '.' . $suffix;
+		return 'https://secretsmanager.' . $region . '.' . $suffix . '/';
 	}
 
 	/**

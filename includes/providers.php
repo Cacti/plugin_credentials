@@ -29,6 +29,25 @@ require_once(__DIR__ . '/providers/GcpSecretManagerProvider.php');
 require_once(__DIR__ . '/providers/ConjurProvider.php');
 
 /**
+ * Whether a checkbox setting is enabled, for the drivers and the edit forms
+ * alike. Only an absent key falls back to the default; an unchecked checkbox is
+ * stored as an empty value, and any value other than those listed is off.
+ *
+ * @param array  $values  The stored, decrypted or posted values.
+ * @param string $name    The field name.
+ * @param bool   $default Value to use when the field is absent.
+ *
+ * @return bool
+ */
+function credentials_flag_enabled(array $values, string $name, bool $default = false): bool {
+	if (!array_key_exists($name, $values)) {
+		return $default;
+	}
+
+	return in_array($values[$name], array('on', true, '1', 1), true);
+}
+
+/**
  * The secret-store drivers this plugin ships with, keyed by stable type code.
  * Each is a stateless strategy; a provider instance (a credential_providers
  * row) supplies the per-connection configuration at call time. New third-party

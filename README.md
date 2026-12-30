@@ -109,9 +109,11 @@ change — the new type automatically appears in the provider type selector and
 its configuration fields render from the driver's `configFields()`. Mark the
 field that holds the address of the store with `'address' => true`, the TLS
 verification toggle with `'address' => 'verify'` and the CA bundle path with
-`'address' => 'path'`. When an administrator changes the address or the CA, or
-turns verification off, secret fields left blank are not filled in from the
-stored values and have to be entered again.
+`'address' => 'path'`. A field that is only a part of the address, such as the
+AWS region, names a function that returns the whole address. When an
+administrator changes the address or the CA, or turns verification off, secret
+fields left blank are not filled in from the stored values and have to be
+entered again.
 
 ## Access control
 

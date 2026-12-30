@@ -100,7 +100,6 @@ it('reuses stored secrets only while the destination is the same', function (str
 	'vault'         => array('vault', 'address', 'token'),
 	'openbao'       => array('openbao', 'address', 'secret_id'),
 	'aws'           => array('aws', 'endpoint', 'secret_access_key'),
-	'aws region'    => array('aws', 'region', 'secret_access_key'),
 	'azure'         => array('azure', 'vault_url', 'client_secret'),
 	'conjur'        => array('conjur', 'appliance_url', 'api_key'),
 	'oauth2'        => array('oauth2_client', 'token_url', 'client_secret'),
@@ -147,11 +146,33 @@ it('asks for the secrets again when the server is verified less strictly or agai
 	'verification turned off'          => array(array('tls_verify' => 'on'), array('tls_verify' => ''), 'Verify TLS Certificate'),
 	'turned off, never stored before'  => array(array(), array('tls_verify' => ''), 'Verify TLS Certificate'),
 	'verification turned on'           => array(array('tls_verify' => ''), array('tls_verify' => 'on'), ''),
+	'turned off with another value'    => array(array('tls_verify' => 'on'), array('tls_verify' => '0'), 'Verify TLS Certificate'),
+	'turned off in capitals'           => array(array('tls_verify' => '1'), array('tls_verify' => 'ON'), 'Verify TLS Certificate'),
+	'on, written differently'          => array(array('tls_verify' => 'on'), array('tls_verify' => '1'), ''),
+	'off, written differently'         => array(array('tls_verify' => 'no'), array('tls_verify' => ''), ''),
 	'verification stays off'           => array(array('tls_verify' => ''), array('tls_verify' => ''), ''),
 	'another CA'                       => array(array('tls_verify' => 'on', 'ca_bundle_path' => '/etc/ca/one.pem'), array('tls_verify' => 'on', 'ca_bundle_path' => '/etc/ca/two.pem'), 'CA Bundle Path'),
 	'another case in the CA path'      => array(array('tls_verify' => 'on', 'ca_bundle_path' => '/etc/ca/one.pem'), array('tls_verify' => 'on', 'ca_bundle_path' => '/etc/ca/One.pem'), 'CA Bundle Path'),
 	'spaces around the CA path'        => array(array('tls_verify' => 'on', 'ca_bundle_path' => '/etc/ca/one.pem'), array('tls_verify' => 'on', 'ca_bundle_path' => ' /etc/ca/one.pem '), ''),
 	'CA removed'                       => array(array('tls_verify' => 'on', 'ca_bundle_path' => '/etc/ca/one.pem'), array('tls_verify' => 'on', 'ca_bundle_path' => ''), 'CA Bundle Path'),
+));
+
+it('compares the host the AWS driver connects to', function (array $old, array $new, string $changed) {
+	$stored = array('secret_access_key' => 'enc') + $old;
+
+	[$props, $refused] = credentials_reusable_secrets(credentials_provider_driver('aws')->configFields(), $stored, fn (string $name): string => $new[$name] ?? '');
+
+	expect($props)->toBe($changed === '' ? $stored : array())
+		->and($refused === '' ? '' : explode("'", $refused)[1])->toBe($changed);
+})->with(array(
+	'same region with spaces'      => array(array('region' => 'us-east-1'), array('region' => ' us-east-1 '), ''),
+	'another region'               => array(array('region' => 'us-east-1'), array('region' => 'eu-west-1'), 'Region'),
+	'region with a slash'          => array(array('region' => 'us-east-1'), array('region' => 'us-east-1/'), 'Region'),
+	'slash removed'                => array(array('region' => 'us-east-1/'), array('region' => 'us-east-1'), 'Region'),
+	'region behind an endpoint'    => array(array('region' => 'us-east-1', 'endpoint' => 'https://vpce.example.com'), array('region' => 'eu-west-1', 'endpoint' => 'https://VPCE.example.com/'), ''),
+	'another endpoint'             => array(array('region' => 'us-east-1', 'endpoint' => 'https://one.example.com'), array('region' => 'us-east-1', 'endpoint' => 'https://two.example.com'), 'Endpoint Override'),
+	'endpoint removed'             => array(array('region' => 'us-east-1', 'endpoint' => 'https://one.example.com'), array('region' => 'us-east-1'), 'Endpoint Override'),
+	'endpoint that is the default' => array(array('region' => 'us-east-1'), array('region' => 'us-east-1', 'endpoint' => 'https://secretsmanager.us-east-1.amazonaws.com'), ''),
 ));
 
 it('has no secrets to ask for on a new entry or a type without an address', function () {

@@ -90,6 +90,32 @@ it('saves a new address with the secret entered for it', function (string $page,
 		->and($result['messages'][0][0])->toBe(MESSAGE_LEVEL_INFO);
 })->with($pages);
 
+it('refuses verification that is turned off with any value the driver reads as off', function (string $value) {
+	$props  = array('address' => 'https://one.example.com', 'tls_verify' => 'on');
+	$result = credentials_test_save('credential_providers.php', 'vault', $props + array('token' => 'stored'), array('tls_verify' => $value) + $props);
+
+	expect($result['props'])->toBeNull()
+		->and($result['messages'][0][1])->toContain("'Verify TLS Certificate'")->toContain('Nothing was saved');
+})->with(array('', '0', 'off', 'false'));
+
+it('saves only a valid AWS region', function (string $region, bool $valid) {
+	$result = credentials_test_save('credential_providers.php', 'aws', array('region' => 'us-east-1', 'secret_access_key' => 'stored'), array('region' => $region, 'secret_access_key' => 'entered'));
+
+	expect($result['props'] !== null)->toBe($valid)
+		->and($result['messages'])->toHaveCount(1)
+		->and($result['messages'][0][0])->toBe($valid ? MESSAGE_LEVEL_INFO : MESSAGE_LEVEL_ERROR);
+})->with(array(
+	array('eu-central-1', true),
+	array(' us-gov-west-1 ', true),
+	array('us-iso-east-1', true),
+	array('eusc-de-east-1', true),
+	array('us-east-1/', false),
+	array('us-east-1.example.com', false),
+	array('example.com/us-east-1', false),
+	array("us-east-1\nx", false),
+	array('us', false),
+));
+
 it('names the stored secrets it removed when only another one was entered', function () {
 	$props  = array('address' => 'https://one.example.com', 'auth_method' => 'approle', 'role_id' => 'cacti', 'tls_verify' => 'on');
 	$result = credentials_test_save('credential_providers.php', 'vault', $props + array('token' => 'stored', 'secret_id' => 'stored'), array('address' => 'https://two.example.com', 'secret_id' => 'entered') + $props);
