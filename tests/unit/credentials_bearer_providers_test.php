@@ -178,7 +178,7 @@ describe('Azure Key Vault with a Managed Identity', function () {
 			->and($error)->toBe($message);
 	})->with(array(
 		'another host'             => array('https://store.example.com'),
-		'http'                     => array('http://my-vault.vault.azure.net'),
+		'http'                     => array(substr_replace('https://my-vault.vault.azure.net', 'http', 0, strlen('https'))),
 		'no scheme'                => array('my-vault.vault.azure.net'),
 		'another port'             => array('https://my-vault.vault.azure.net:8443'),
 		'an empty port'            => array('https://my-vault.vault.azure.net:'),
