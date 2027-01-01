@@ -57,9 +57,7 @@ abstract class AbstractProvider implements CredentialProvider {
 	}
 
 	/**
-	 * Whether a config flag rendered as a Cacti checkbox ('on'/'') is enabled.
-	 * Only an absent key falls back to the default; an explicit empty value (an
-	 * unchecked checkbox) is a deliberate false, so a disabled toggle is honoured.
+	 * Whether a config flag is enabled, see credentials_flag_enabled().
 	 *
 	 * @param array  $config The decrypted provider configuration.
 	 * @param string $key    The configuration field name.
@@ -68,13 +66,7 @@ abstract class AbstractProvider implements CredentialProvider {
 	 * @return bool
 	 */
 	protected function flag(array $config, string $key, bool $default = false): bool {
-		if (!array_key_exists($key, $config)) {
-			return $default;
-		}
-
-		$value = $config[$key];
-
-		return $value === 'on' || $value === true || $value === '1' || $value === 1;
+		return credentials_flag_enabled($config, $key, $default);
 	}
 
 	/**

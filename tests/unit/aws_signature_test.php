@@ -82,13 +82,9 @@ it('sorts signed headers and includes a security token when present', function (
 });
 
 it('selects the correct Secrets Manager endpoint per AWS partition', function () {
-	$host = new ReflectionMethod(AwsSecretsManagerProvider::class, 'host');
-
-	$driver = new AwsSecretsManagerProvider();
-
-	expect($host->invoke($driver, array(), 'us-east-1'))->toBe('secretsmanager.us-east-1.amazonaws.com')
-		->and($host->invoke($driver, array(), 'cn-north-1'))->toBe('secretsmanager.cn-north-1.amazonaws.com.cn')
-		->and($host->invoke($driver, array(), 'cn-northwest-1'))->toBe('secretsmanager.cn-northwest-1.amazonaws.com.cn')
-		->and($host->invoke($driver, array('endpoint' => 'https://vpce-abc.secretsmanager.us-east-1.vpce.amazonaws.com'), 'us-east-1'))
-			->toBe('vpce-abc.secretsmanager.us-east-1.vpce.amazonaws.com');
+	expect(AwsSecretsManagerProvider::apiUrl(array('region' => 'us-east-1')))->toBe('https://secretsmanager.us-east-1.amazonaws.com/')
+		->and(AwsSecretsManagerProvider::apiUrl(array('region' => 'cn-north-1')))->toBe('https://secretsmanager.cn-north-1.amazonaws.com.cn/')
+		->and(AwsSecretsManagerProvider::apiUrl(array('region' => 'cn-northwest-1')))->toBe('https://secretsmanager.cn-northwest-1.amazonaws.com.cn/')
+		->and(AwsSecretsManagerProvider::apiUrl(array('region' => 'us-east-1', 'endpoint' => 'https://vpce-abc.secretsmanager.us-east-1.vpce.amazonaws.com')))
+			->toBe('https://vpce-abc.secretsmanager.us-east-1.vpce.amazonaws.com/');
 });

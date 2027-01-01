@@ -49,6 +49,12 @@ msgstr ""
 msgid "'%s' is required."
 msgstr ""
 
+#: credential_providers.php:108
+#: includes/providers/AwsSecretsManagerProvider.php:410
+#, php-format
+msgid "'%s' is not valid."
+msgstr ""
+
 #: credential_providers.php:175 credentials.php:237
 msgid ""
 "Could not encrypt the secret. Verify the Cacti encryption key configuration "
@@ -196,12 +202,14 @@ msgstr ""
 msgid "Whether this provider is available to resolve credential secrets."
 msgstr ""
 
-#: credential_providers.php:697 credentials.php:833
+#: credential_providers.php:701 credentials.php:834
 msgid "A value is currently stored (encrypted)."
 msgstr ""
 
-#: credential_providers.php:697 credentials.php:833
-msgid "Leave this blank to keep it, or enter a new value to replace it."
+#: credential_providers.php:701 credentials.php:834
+msgid ""
+"Leave this blank to keep it, or enter a new value to replace it. After a "
+"change of the address or of the TLS settings it has to be entered again."
 msgstr ""
 
 #: credential_providers.php:699 credentials.php:835
@@ -810,6 +818,20 @@ msgstr ""
 msgid "An optional PEM CA bundle used to verify the peer."
 msgstr ""
 
+#: includes/functions.php:268
+#, php-format
+msgid ""
+"'%s' has changed, and the stored secrets are not used for the new value. "
+"Nothing was saved. Enter these again: %s."
+msgstr ""
+
+#: includes/functions.php:271
+#, php-format
+msgid ""
+"Saved. '%s' has changed, so these stored secrets were removed: %s. Enter them "
+"again if they are still needed."
+msgstr ""
+
 #: includes/functions.php:199
 msgid "A password is required for SSH password authentication."
 msgstr ""
@@ -1058,7 +1080,10 @@ msgid "Vault URL"
 msgstr ""
 
 #: includes/providers/AzureKeyVaultProvider.php:62
-msgid "The Key Vault base URL, for example https://my-vault.vault.azure.net."
+msgid ""
+"The Key Vault base URL, for example https://my-vault.vault.azure.net. A "
+"Managed Identity needs a vault of the public Azure cloud, by the name Azure "
+"gave it."
 msgstr ""
 
 #: includes/providers/AzureKeyVaultProvider.php:69
@@ -1153,6 +1178,12 @@ msgstr ""
 
 #: includes/providers/AzureKeyVaultProvider.php:255
 msgid "The Managed Identity endpoint returned no access token."
+msgstr ""
+
+#: includes/providers/AzureKeyVaultProvider.php:264
+msgid ""
+"With a Managed Identity the Vault URL has to be that of a vault in the public "
+"Azure cloud, for example https://my-vault.vault.azure.net."
 msgstr ""
 
 #: includes/providers/AzureKeyVaultProvider.php:273

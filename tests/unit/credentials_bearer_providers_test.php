@@ -135,6 +135,92 @@ describe('Azure Key Vault resolve()', function () {
 	));
 });
 
+describe('Azure Key Vault with a Managed Identity', function () {
+	it('sends the token to a vault of the public cloud', function (string $vault_url, string $requested) {
+		$config = array('vault_url' => $vault_url, 'auth_method' => 'managed_identity');
+		$azure  = new CredentialsBearerAzure();
+
+		$azure->responses = array(
+			credentials_bearer_token(), array(200, '{}', ''),
+			credentials_bearer_token(), array(200, json_encode(array('value' => 'plain')), ''),
+		);
+
+		expect($azure->test($config)[0])->toBeTrue()
+			->and($azure->resolve($config, 's'))->toBe(array(true, 'plain', ''))
+			->and($azure->requests[0]['url'])->toContain('resource=' . rawurlencode('https://vault.azure.net'))
+			->and($azure->requests[1]['url'])->toBe($requested . '/secrets?maxresults=1&api-version=7.4')
+			->and($azure->requests[3]['url'])->toBe($requested . '/secrets/s?api-version=7.4')
+			->and($azure->requests[3]['headers'])->toContain('Authorization: Bearer tok');
+	})->with(array(
+		'vault'            => array('https://my-vault.vault.azure.net', 'https://my-vault.vault.azure.net'),
+		'trailing slashes' => array('https://my-vault.vault.azure.net//', 'https://my-vault.vault.azure.net'),
+		'outer spaces'     => array(" https://my-vault.vault.azure.net\n", 'https://my-vault.vault.azure.net'),
+		'capitals'         => array('HTTPS://My-Vault.VAULT.Azure.Net', 'HTTPS://My-Vault.VAULT.Azure.Net'),
+		'default port'     => array('https://my-vault.vault.azure.net:443', 'https://my-vault.vault.azure.net:443'),
+		'trailing dot'     => array('https://my-vault.vault.azure.net./', 'https://my-vault.vault.azure.net.'),
+		'digits'           => array('https://0vault9.vault.azure.net', 'https://0vault9.vault.azure.net'),
+	));
+
+	it('asks for no token when the address is not such a vault', function (string $vault_url) {
+		$config = array('vault_url' => $vault_url, 'auth_method' => 'managed_identity');
+		$azure  = new CredentialsBearerAzure();
+
+		$azure->responses = array_fill(0, 4, credentials_bearer_token());
+
+		[$tested, $message]   = $azure->test($config);
+		[$ok, $value, $error] = $azure->resolve($config, 's');
+
+		expect($azure->requests)->toBe(array())
+			->and($tested)->toBeFalse()
+			->and($message)->toContain('Managed Identity')->toContain('Vault URL')
+			->and($ok)->toBeFalse()
+			->and($value)->toBeNull()
+			->and($error)->toBe($message);
+	})->with(array(
+		'another host'             => array('https://store.example.com'),
+		'http'                     => array(substr_replace('https://my-vault.vault.azure.net', 'http', 0, strlen('https'))),
+		'no scheme'                => array('my-vault.vault.azure.net'),
+		'another port'             => array('https://my-vault.vault.azure.net:8443'),
+		'an empty port'            => array('https://my-vault.vault.azure.net:'),
+		'no vault name'            => array('https://vault.azure.net'),
+		'an empty vault name'      => array('https://.vault.azure.net'),
+		'a hyphen first'           => array('https://-my.vault.azure.net'),
+		'a hyphen last'            => array('https://my-.vault.azure.net'),
+		'two labels'               => array('https://a.b.vault.azure.net'),
+		'no dot before the suffix' => array('https://my-vaultvault.azure.net'),
+		'a longer suffix'          => array('https://my-vault.vault.azure.net.example.com'),
+		'another top level'        => array('https://my-vault.vault.azure.network'),
+		'another character'        => array('https://my-vault.vault-azure.net'),
+		'two trailing dots'        => array('https://my-vault.vault.azure.net..'),
+		'user info'                => array('https://user@my-vault.vault.azure.net'),
+		'a vault as user info'     => array('https://my-vault.vault.azure.net@store.example.com'),
+		'a vault as user and port' => array('https://my-vault.vault.azure.net:443@store.example.com'),
+		'a vault in the path'      => array('https://store.example.com/my-vault.vault.azure.net'),
+		'a vault in the fragment'  => array('https://store.example.com#.vault.azure.net'),
+		'a vault in the query'     => array('https://store.example.com?.vault.azure.net'),
+		'a backslash'              => array('https://store.example.com\\.vault.azure.net'),
+		'an encoded slash'         => array('https://store.example.com%2f.vault.azure.net'),
+		'a line break'             => array("https://my-vault.vault.azure.net\n.example.com"),
+		'a path'                   => array('https://my-vault.vault.azure.net/secrets'),
+		'a query'                  => array('https://my-vault.vault.azure.net?x=1'),
+		'a letter outside ASCII'   => array('https://my-vault.vault.a' . "\u{0437}" . 'ure.net'),
+		'an IPv4 address'          => array('https://192.0.2.10'),
+		'an IPv6 address'          => array('https://[2001:db8::10]'),
+		'the private link zone'    => array('https://my-vault.privatelink.vaultcore.azure.net'),
+		'a managed HSM'            => array('https://my-hsm.managedhsm.azure.net'),
+		'the US Government cloud'  => array('https://my-vault.vault.usgovcloudapi.net'),
+		'the 21Vianet cloud'       => array('https://my-vault.vault.azure.cn'),
+	));
+
+	it('leaves the address of a service principal alone', function () {
+		$azure            = new CredentialsBearerAzure();
+		$azure->responses = array(credentials_bearer_token(), array(200, json_encode(array('value' => 'plain')), ''));
+
+		expect($azure->resolve(credentials_bearer_azure_config(array('vault_url' => 'https://vault.example.com')), 's'))->toBe(array(true, 'plain', ''))
+			->and($azure->requests[1]['url'])->toBe('https://vault.example.com/secrets/s?api-version=7.4');
+	});
+});
+
 describe('prepareResolve()', function () {
 	it('returns a null token and the message when the reference or the token is missing', function () {
 		$azure = new CredentialsBearerAzure();

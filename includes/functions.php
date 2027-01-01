@@ -182,6 +182,108 @@ function credentials_try_encrypt(string $plaintext): array {
 }
 
 /**
+ * Bring an address into the form the drivers use, so that spellings of the same
+ * destination compare equal: outer spaces and trailing slashes are dropped, and
+ * scheme and host are lower case. A path keeps its case, and so does an address
+ * with a user name.
+ *
+ * @param string $address The value of an address field.
+ *
+ * @return string
+ */
+function credentials_normalize_address(string $address): string {
+	$address = rtrim(trim($address), '/');
+
+	return (string) preg_replace_callback('~^([a-z][a-z0-9+.-]*://)?[^/?#@]*(?=[/?#]|$)~i', fn (array $match): string => strtolower($match[0]), $address);
+}
+
+/**
+ * Whether a posted field sends the secrets of its form somewhere else than the
+ * stored value did. The 'address' marker of a field definition says how it is
+ * compared: true for an address, 'path' for a CA bundle path, 'verify' for the
+ * verification toggle, which counts only when it is turned off, and a callable
+ * for a field that is one part of an address, which returns the whole address.
+ *
+ * @param string $name  The field name.
+ * @param array  $field The field definition.
+ * @param array  $old   The stored values.
+ * @param array  $new   The posted values.
+ *
+ * @return bool
+ */
+function credentials_destination_changed(string $name, array $field, array $old, array $new): bool {
+	$marker = $field['address'] ?? false;
+	$before = (string) ($old[$name] ?? '');
+	$after  = (string) ($new[$name] ?? '');
+
+	if (is_array($marker)) {
+		return $before !== $after && credentials_normalize_address($marker($old)) !== credentials_normalize_address($marker($new));
+	}
+
+	return match ($marker) {
+		true     => credentials_normalize_address($before) !== credentials_normalize_address($after),
+		'path'   => trim($before) !== trim($after),
+		'verify' => credentials_flag_enabled($old, $name, true) && !credentials_flag_enabled($new, $name, true),
+		default  => false,
+	};
+}
+
+/**
+ * Pick the stored secrets that may stand in for the secret fields left blank on
+ * an edit form. They are kept for the destination they were entered for: when a
+ * field marked 'address' changes it, none is reused. The save is then refused
+ * unless a secret was entered.
+ *
+ * @param array    $fields The field definitions of the credential or provider type.
+ * @param array    $stored The stored property map; empty when there is nothing to reuse.
+ * @param callable $posted Returns the submitted value of a field name, '' when absent.
+ *
+ * @return array A [array stored properties to reuse, string error, string warning] triple.
+ *               The error says why the save is refused and which secrets to enter, the
+ *               warning which stored secrets the save removes; each is '' otherwise.
+ */
+function credentials_reusable_secrets(array $fields, array $stored, callable $posted): array {
+	$changed = '';
+	$dropped = array();
+	$entered = false;
+	$values  = array();
+
+	foreach (array_keys($fields) as $name) {
+		$values[$name] = (string) $posted($name);
+	}
+
+	foreach ($fields as $name => $field) {
+		if ($changed === '' && credentials_destination_changed($name, $field, $stored, $values)) {
+			$changed = $field['friendly_name'];
+		}
+
+		if (!empty($field['secret'])) {
+			if ($values[$name] !== '') {
+				$entered = true;
+			} elseif ((string) ($stored[$name] ?? '') !== '') {
+				$dropped[] = $field['friendly_name'];
+			}
+		}
+	}
+
+	if ($changed === '' || !cacti_sizeof($stored)) {
+		return array($stored, '', '');
+	}
+
+	if (!cacti_sizeof($dropped)) {
+		return array(array(), '', '');
+	}
+
+	$dropped = implode(', ', $dropped);
+
+	if (!$entered) {
+		return array(array(), __('\'%s\' has changed, and the stored secrets are not used for the new value. Nothing was saved. Enter these again: %s.', $changed, $dropped, 'credentials'), '');
+	}
+
+	return array(array(), '', __('Saved. \'%s\' has changed, so these stored secrets were removed: %s. Enter them again if they are still needed.', $changed, $dropped, 'credentials'));
+}
+
+/**
  * Validate mode-dependent (cross-field) requirements for a credential type: an
  * SSH credential needs the secret matching its chosen auth method, and an SNMP
  * v3 credential needs a valid USM security level with the matching passphrases.

@@ -76,7 +76,8 @@ switch (get_request_var('action')) {
  * Persist a provider instance from the edit form. Secret configuration fields
  * (tokens, keys, client secrets) are encrypted with the Cacti core secret
  * functions; a blank secret on an existing provider keeps the previously stored
- * value. Switching the provider type replaces the type-specific configuration
+ * value while the address and TLS settings lead to the same destination, see
+ * credentials_reusable_secrets(). Switching the provider type replaces the type-specific configuration
  * entirely (the user is warned client-side first).
  *
  * @return void
@@ -135,6 +136,16 @@ function form_save(): void {
 				$prev_props = credentials_provider_properties($existing);
 			}
 		}
+	}
+
+	/* a stored secret is reused only for the destination it was entered for */
+	[$prev_props, $refused, $removed] = credentials_reusable_secrets($config_fields, $prev_props, fn (string $fname): string => isset_request_var($fname) ? get_nfilter_request_var($fname) : '');
+
+	if ($refused !== '') {
+		raise_message('prov_reenter', $refused, MESSAGE_LEVEL_ERROR);
+		header('Location: credential_providers.php?action=edit' . ($id > 0 ? '&id=' . $id : '') . '&type=' . $type);
+
+		exit;
 	}
 
 	/* if any secret is being set and core encryption is unavailable, fail closed */
@@ -198,6 +209,16 @@ function form_save(): void {
 		}
 	}
 
+	/* a field can depend on another one, so these checks need all values */
+	foreach ($config_fields as $fname => $field) {
+		if (isset($field['valid']) && !$field['valid']($props)) {
+			raise_message('prov_bad_' . $fname, $field['invalid'] ?? __('\'%s\' is not valid.', $field['friendly_name'], 'credentials'), MESSAGE_LEVEL_ERROR);
+			header('Location: credential_providers.php?action=edit' . ($id > 0 ? '&id=' . $id : '') . '&type=' . $type);
+
+			exit;
+		}
+	}
+
 	$encoded_props = json_encode($props);
 
 	if ($encoded_props === false) {
@@ -218,7 +239,7 @@ function form_save(): void {
 	$new_id = sql_save($save, 'credential_providers');
 
 	if ($new_id) {
-		raise_message('prov_saved', __('Secret provider saved.', 'credentials'), MESSAGE_LEVEL_INFO);
+		raise_message('prov_saved', $removed !== '' ? $removed : __('Secret provider saved.', 'credentials'), $removed !== '' ? MESSAGE_LEVEL_WARN : MESSAGE_LEVEL_INFO);
 		header('Location: credential_providers.php?action=edit&id=' . $new_id);
 	} else {
 		raise_message('prov_savefail', __('Failed to save the secret provider.', 'credentials'), MESSAGE_LEVEL_ERROR);
@@ -687,7 +708,7 @@ function provider_edit(): void {
 				$field['value'] = '';
 
 				if (credentials_secret_is_set($props, $fname)) {
-					$field['description'] .= '<br><br><strong>' . __('A value is currently stored (encrypted).', 'credentials') . '</strong> ' . __('Leave this blank to keep it, or enter a new value to replace it.', 'credentials');
+					$field['description'] .= '<br><br><strong>' . __('A value is currently stored (encrypted).', 'credentials') . '</strong> ' . __('Leave this blank to keep it, or enter a new value to replace it. After a change of the address or of the TLS settings it has to be entered again.', 'credentials');
 				} else {
 					$field['description'] .= '<br><br><em>' . __('No value stored yet.', 'credentials') . '</em>';
 				}

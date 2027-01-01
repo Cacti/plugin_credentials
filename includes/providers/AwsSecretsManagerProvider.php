@@ -31,6 +31,9 @@
  * can be verified against the published AWS test vectors without a network.
  */
 class AwsSecretsManagerProvider extends AbstractProvider {
+	/* the region becomes a part of the host name */
+	private const REGION_PATTERN = '/^[a-z]{2,}(-[a-z]+)+-[0-9]+\z/';
+
 	public function type(): string {
 		return 'aws';
 	}
@@ -59,6 +62,8 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 				'description'   => __('The AWS region hosting the secrets, for example us-east-1.', 'credentials'),
 				'required'      => true,
 				'max_length'    => 64,
+				'address'       => array(self::class, 'apiUrl'),
+				'valid'         => array(self::class, 'validRegion'),
 			),
 			'use_instance_role' => array(
 				'friendly_name' => __('Use Instance Role', 'credentials'),
@@ -90,6 +95,7 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 				'friendly_name' => __('Endpoint Override', 'credentials'),
 				'method'        => 'textbox',
 				'description'   => __('An optional endpoint override (for VPC endpoints or testing). Defaults to the public AWS endpoint for the region.', 'credentials'),
+				'address'       => array(self::class, 'apiUrl'),
 				'max_length'    => 255,
 			),
 			'timeout' => array(
@@ -395,9 +401,14 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 	 * @return array A [bool ok, int|null status, string body, string error] tuple.
 	 */
 	private function callApi(array $config, array $creds, string $target, array $payload): array {
-		$region = (string) $this->cfg($config, 'region');
-		$host   = $this->host($config, $region);
+		$region = self::region($config);
+		$url    = self::apiUrl($config);
+		$host   = (string) parse_url($url, PHP_URL_HOST);
 		$body   = json_encode($payload);
+
+		if (!self::validRegion($config)) {
+			return array(false, null, '', __('\'%s\' is not valid.', __('Region', 'credentials'), 'credentials'));
+		}
 
 		if ($body === false) {
 			return array(false, null, '', __('Unable to encode the AWS request.', 'credentials'));
@@ -425,10 +436,6 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 			$header_lines[] = $this->headerName($name) . ': ' . $value;
 		}
 
-		$scheme   = 'https://';
-		$endpoint = (string) $this->cfg($config, 'endpoint');
-		$url      = $endpoint !== '' ? rtrim($endpoint, '/') . '/' : $scheme . $host . '/';
-
 		[$status, $resp, $err] = $this->http($config, 'POST', $url, $header_lines, $body);
 
 		if ($status === null) {
@@ -439,25 +446,55 @@ class AwsSecretsManagerProvider extends AbstractProvider {
 	}
 
 	/**
-	 * The Secrets Manager host for a region, honouring an endpoint override.
+	 * The Secrets Manager URL every signed request goes to: the endpoint
+	 * override, or the public endpoint of the region. The edit form compares it
+	 * to see whether a change sends the secrets somewhere else.
 	 *
-	 * @param array  $config The decrypted provider configuration.
-	 * @param string $region The AWS region.
+	 * @param array $config The provider configuration.
 	 *
 	 * @return string
 	 */
-	private function host(array $config, string $region): string {
-		$endpoint = (string) $this->cfg($config, 'endpoint');
+	public static function apiUrl(array $config): string {
+		$endpoint = trim((string) ($config['endpoint'] ?? ''));
 
 		if ($endpoint !== '') {
-			return (string) parse_url($endpoint, PHP_URL_HOST);
+			return rtrim($endpoint, '/') . '/';
 		}
+
+		$region = self::region($config);
 
 		/* the China partition (cn-north-1, cn-northwest-1) uses the
 		 * amazonaws.com.cn DNS suffix rather than amazonaws.com */
 		$suffix = str_starts_with($region, 'cn-') ? 'amazonaws.com.cn' : 'amazonaws.com';
 
-		return 'secretsmanager.' . $region . '.' . $suffix;
+		return 'https://secretsmanager.' . $region . '.' . $suffix . '/';
+	}
+
+	/**
+	 * The region a request is signed for. Without an endpoint override it is a
+	 * part of the host name and used in lower case; an endpoint can have a region
+	 * name of its own, which is used as entered.
+	 *
+	 * @param array $config The provider configuration.
+	 *
+	 * @return string
+	 */
+	private static function region(array $config): string {
+		$region = trim((string) ($config['region'] ?? ''));
+
+		return trim((string) ($config['endpoint'] ?? '')) === '' ? strtolower($region) : $region;
+	}
+
+	/**
+	 * Whether the region can be used: any with an endpoint override, otherwise
+	 * only a region name. The driver and the edit form both ask this.
+	 *
+	 * @param array $config The provider configuration.
+	 *
+	 * @return bool
+	 */
+	public static function validRegion(array $config): bool {
+		return trim((string) ($config['endpoint'] ?? '')) !== '' || preg_match(self::REGION_PATTERN, self::region($config)) === 1;
 	}
 
 	/**

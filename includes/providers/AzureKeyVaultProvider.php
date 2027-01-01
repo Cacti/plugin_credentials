@@ -34,6 +34,11 @@ class AzureKeyVaultProvider extends AbstractProvider {
 	/** The Key Vault resource for Managed Identity token requests. */
 	private const RESOURCE = 'https://vault.azure.net';
 
+	/* The vaults that accept a token for RESOURCE. The other Azure clouds and
+	 * Managed HSM have host names and token resources of their own. A vault with
+	 * a private endpoint keeps this name. */
+	private const VAULT_URL_PATTERN = '~^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?\.vault\.azure\.net\.?(:443)?/*\z~i';
+
 	public function type(): string {
 		return 'azure';
 	}
@@ -59,7 +64,10 @@ class AzureKeyVaultProvider extends AbstractProvider {
 			'vault_url' => array(
 				'friendly_name' => __('Vault URL', 'credentials'),
 				'method'        => 'textbox',
-				'description'   => __('The Key Vault base URL, for example https://my-vault.vault.azure.net.', 'credentials'),
+				'description'   => __('The Key Vault base URL, for example https://my-vault.vault.azure.net. A Managed Identity needs a vault of the public Azure cloud, by the name Azure gave it.', 'credentials'),
+				'address'       => true,
+				'valid'         => array(self::class, 'validVaultUrl'),
+				'invalid'       => self::invalidVaultUrlMessage(),
 				'required'      => true,
 				'max_length'    => 255,
 			),
@@ -207,6 +215,10 @@ class AzureKeyVaultProvider extends AbstractProvider {
 	 * @return array A [string|null token, string error] pair.
 	 */
 	private function managedIdentityToken(array $config): array {
+		if (!self::validVaultUrl($config)) {
+			return array(null, self::invalidVaultUrlMessage());
+		}
+
 		$url = 'http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=' . rawurlencode(self::RESOURCE);
 
 		$client = (string) $this->cfg($config, 'client_id');
@@ -228,6 +240,28 @@ class AzureKeyVaultProvider extends AbstractProvider {
 		}
 
 		return array((string) $decoded['access_token'], '');
+	}
+
+	/**
+	 * Whether the vault URL can be used with the authentication method. A Managed
+	 * Identity token is only for a vault that it is valid for; the URL of a
+	 * service principal is not checked.
+	 *
+	 * @param array $config The provider configuration.
+	 *
+	 * @return bool
+	 */
+	public static function validVaultUrl(array $config): bool {
+		return trim((string) ($config['auth_method'] ?? '')) !== 'managed_identity' || preg_match(self::VAULT_URL_PATTERN, trim((string) ($config['vault_url'] ?? ''))) === 1;
+	}
+
+	/**
+	 * The message for a vault URL that validVaultUrl() refuses.
+	 *
+	 * @return string
+	 */
+	private static function invalidVaultUrlMessage(): string {
+		return __('With a Managed Identity the Vault URL has to be that of a vault in the public Azure cloud, for example https://my-vault.vault.azure.net.', 'credentials');
 	}
 
 	/**

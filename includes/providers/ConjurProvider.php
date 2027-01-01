@@ -53,6 +53,7 @@ class ConjurProvider extends AbstractProvider {
 				'friendly_name' => __('Appliance URL', 'credentials'),
 				'method'        => 'textbox',
 				'description'   => __('The base URL of the Conjur appliance, for example https://conjur.example.com.', 'credentials'),
+				'address'       => true,
 				'required'      => true,
 				'max_length'    => 255,
 			),
@@ -82,12 +83,14 @@ class ConjurProvider extends AbstractProvider {
 				'method'        => 'checkbox',
 				'description'   => __('Verify the Conjur appliance TLS certificate. Disable only for testing.', 'credentials'),
 				'default'       => 'on',
+				'address'       => 'verify',
 			),
 			'ca_bundle_path' => array(
 				'friendly_name' => __('CA Bundle Path', 'credentials'),
 				'method'        => 'textbox',
 				'description'   => __('An optional path on the Cacti server to a PEM CA bundle used to verify Conjur.', 'credentials'),
 				'max_length'    => 255,
+				'address'       => 'path',
 			),
 			'timeout' => array(
 				'friendly_name' => __('Timeout (seconds)', 'credentials'),

@@ -73,7 +73,10 @@ providers ship with the plugin:
   AppRole authentication
 - **AWS Secrets Manager** — IAM access keys or an EC2/ECS instance role
   (requests are signed with AWS Signature Version 4)
-- **Azure Key Vault** — Entra ID service principal or Managed Identity
+- **Azure Key Vault** — Entra ID service principal or Managed Identity. With a
+  Managed Identity the Vault URL has to be `https://<vault-name>.vault.azure.net`,
+  which is also the name of a vault with a private endpoint. The other Azure
+  clouds and Managed HSM are not supported
 - **Google Cloud Secret Manager** — service account key (signed JWT) or the
   instance service account
 - **CyberArk Conjur** — host/user identity with an API key
@@ -106,7 +109,15 @@ Providers are pluggable: implement the `CredentialProvider` interface (see
 `includes/providers/`) and register the driver in
 `credentials_provider_registry()`. Nothing in the storage or UI layer needs to
 change — the new type automatically appears in the provider type selector and
-its configuration fields render from the driver's `configFields()`.
+its configuration fields render from the driver's `configFields()`. Mark the
+field that holds the address of the store with `'address' => true`, the TLS
+verification toggle with `'address' => 'verify'` and the CA bundle path with
+`'address' => 'path'`. A field that is only a part of the address, such as the
+AWS region, names a function that returns the whole address. When an
+administrator changes the address or the CA, or turns verification off, secret
+fields left blank are not filled in from the stored values and have to be
+entered again. A field can also name a function in `'valid'`, which gets all
+values and is checked on save, and the message for a refused value in `'invalid'`.
 
 ## Access control
 
